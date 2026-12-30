@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="15" stylesheets="@../css/app.css"
+      xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="org.avdrobotov.workshop.ui.MaterialSelectionController">
+
+    <padding>
+        <Insets bottom="20" left="20" right="20" top="20"/>
+    </padding>
+
+    <Label text="Выбор материала" styleClass="h1"/>
+
+    <HBox spacing="10">
+        <Label text="Поиск:" styleClass="h2"/>
+        <TextField fx:id="searchField" promptText="Название или артикул" HBox.hgrow="ALWAYS"/>
+    </HBox>
+
+    <TableView fx:id="materialsTable" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="colSku" text="Артикул" prefWidth="100"/>
+            <TableColumn fx:id="colName" text="Название" prefWidth="250"/>
+            <TableColumn fx:id="colUnit" text="Ед." prefWidth="50"/>
+            <TableColumn fx:id="colPrice" text="Цена" prefWidth="80"/>
+            <TableColumn fx:id="colQty" text="Остаток" prefWidth="80"/>
+        </columns>
+    </TableView>
+
+    <HBox spacing="10" alignment="CENTER_LEFT">
+        <Label text="Количество:" styleClass="h2"/>
+        <TextField fx:id="quantityField" promptText="0.000" HBox.hgrow="NEVER" prefWidth="100"/>
+        <Label fx:id="unitLabel" text="" styleClass="h2"/>
+    </HBox>
+
+    <HBox spacing="10" alignment="CENTER_RIGHT">
+        <Button text="Отмена" onAction="#onCancel"/>
+        <Button text="Добавить" onAction="#onAdd" styleClass="primary-btn"/>
+    </HBox>
+
+</VBox>

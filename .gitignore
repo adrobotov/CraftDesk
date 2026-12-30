@@ -1,0 +1,9 @@
+.env
+target/
+*.class
+*.jar
+*.iml
+.idea/
+.vscode/
+.kilo/
+.koda/

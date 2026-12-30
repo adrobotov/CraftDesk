@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="15" stylesheets="@../css/app.css"
+      xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="org.avdrobotov.workshop.ui.StockEditController">
+
+    <padding>
+        <Insets bottom="20" left="20" right="20" top="20"/>
+    </padding>
+
+    <Label fx:id="titleLabel" text="" styleClass="h1"/>
+    <Label fx:id="materialLabel" text="" styleClass="h2"/>
+
+    <HBox spacing="10" alignment="CENTER_LEFT">
+        <Label text="Количество:" styleClass="h2"/>
+        <TextField fx:id="quantityField" HBox.hgrow="ALWAYS" prefWidth="150"/>
+        <Label fx:id="unitLabel" text="" styleClass="h2"/>
+    </HBox>
+
+    <HBox spacing="10" alignment="CENTER_RIGHT">
+        <Button text="Отмена" onAction="#onCancel"/>
+        <Button text="Подтвердить" onAction="#onConfirm" styleClass="primary-btn"/>
+    </HBox>
+
+</VBox>
