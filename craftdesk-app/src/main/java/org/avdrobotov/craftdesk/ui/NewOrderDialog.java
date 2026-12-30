@@ -1,13 +1,13 @@
 package org.avdrobotov.craftdesk.ui;
 
 import org.avdrobotov.craftdesk.util.Money;
-import org.avdrobotov.workshop.auth.Session;
-import org.avdrobotov.workshop.config.DataSourceProvider;
-import org.avdrobotov.workshop.dao.ClientDao;
-import org.avdrobotov.workshop.model.Client;
-import org.avdrobotov.workshop.model.Material;
-import org.avdrobotov.workshop.service.OrderService;
-import org.avdrobotov.workshop.service.StockService;
+import org.avdrobotov.craftdesk.data.auth.Session;
+import org.avdrobotov.craftdesk.data.config.DataSourceProvider;
+import org.avdrobotov.craftdesk.data.dao.ClientDao;
+import org.avdrobotov.craftdesk.data.model.Client;
+import org.avdrobotov.craftdesk.data.model.Material;
+import org.avdrobotov.craftdesk.data.service.OrderService;
+import org.avdrobotov.craftdesk.data.service.StockService;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="15" stylesheets="@../css/app.css"
+      xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="org.avdrobotov.craftdesk.fxapp.ui.AuditLogController">
+
+    <padding>
+        <Insets bottom="20" left="20" right="20" top="20"/>
+    </padding>
+
+    <HBox spacing="10" alignment="CENTER_LEFT">
+        <Label text="Журнал аудита" styleClass="h1"/>
+        <HBox HBox.hgrow="ALWAYS"/>
+        <Button text="Обновить" onAction="#onRefresh" styleClass="primary-btn"/>
+    </HBox>
+
+    <HBox spacing="10">
+        <Label text="Поиск:"/>
+        <TextField fx:id="searchField" promptText="Пользователь, таблица, действие" HBox.hgrow="ALWAYS"/>
+    </HBox>
+
+    <TableView fx:id="auditTable" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="colTimestamp" text="Дата/время" prefWidth="150"/>
+            <TableColumn fx:id="colUser" text="Пользователь" prefWidth="120"/>
+            <TableColumn fx:id="colTable" text="Таблица" prefWidth="100"/>
+            <TableColumn fx:id="colAction" text="Действие" prefWidth="80"/>
+            <TableColumn fx:id="colRecordId" text="ID записи" prefWidth="80"/>
+            <TableColumn fx:id="colDetails" text="Детали" prefWidth="300"/>
+        </columns>
+    </TableView>
+
+    <HBox spacing="10" alignment="CENTER_RIGHT">
+        <Label fx:id="countLabel" text="Записей: 0"/>
+        <Button text="Закрыть" onAction="#onClose" prefWidth="120"/>
+    </HBox>
+
+</VBox>

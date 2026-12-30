@@ -1,12 +1,12 @@
 package org.avdrobotov.craftdesk.ui;
 
-import org.avdrobotov.workshop.auth.Session;
-import org.avdrobotov.workshop.dao.ClientDao;
-import org.avdrobotov.workshop.dao.MaterialDao;
-import org.avdrobotov.workshop.model.Client;
-import org.avdrobotov.workshop.model.Material;
-import org.avdrobotov.workshop.model.Order;
-import org.avdrobotov.workshop.service.OrderService;
+import org.avdrobotov.craftdesk.data.auth.Session;
+import org.avdrobotov.craftdesk.data.dao.ClientDao;
+import org.avdrobotov.craftdesk.data.dao.MaterialDao;
+import org.avdrobotov.craftdesk.data.model.Client;
+import org.avdrobotov.craftdesk.data.model.Material;
+import org.avdrobotov.craftdesk.data.model.Order;
+import org.avdrobotov.craftdesk.data.service.OrderService;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;

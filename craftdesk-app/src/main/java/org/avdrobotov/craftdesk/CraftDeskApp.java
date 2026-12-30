@@ -1,7 +1,7 @@
 package org.avdrobotov.craftdesk;
 
 import org.avdrobotov.craftdesk.ui.LoginDialog;
-import org.avdrobotov.workshop.config.DataSourceProvider;
+import org.avdrobotov.craftdesk.data.config.DataSourceProvider;
 
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;

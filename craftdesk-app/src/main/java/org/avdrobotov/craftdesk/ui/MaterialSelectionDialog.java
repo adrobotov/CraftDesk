@@ -1,8 +1,8 @@
 package org.avdrobotov.craftdesk.ui;
 
 import org.avdrobotov.craftdesk.util.Money;
-import org.avdrobotov.workshop.dao.MaterialDao;
-import org.avdrobotov.workshop.model.Material;
+import org.avdrobotov.craftdesk.data.dao.MaterialDao;
+import org.avdrobotov.craftdesk.data.model.Material;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;

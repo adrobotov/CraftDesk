@@ -1,7 +1,7 @@
 package org.avdrobotov.craftdesk.ui;
 
-import org.avdrobotov.workshop.auth.AuthService;
-import org.avdrobotov.workshop.auth.Session;
+import org.avdrobotov.craftdesk.data.auth.AuthService;
+import org.avdrobotov.craftdesk.data.auth.Session;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;

@@ -13,7 +13,8 @@
     <description>Родительский проект CraftDesk</description>
 
     <modules>
-        <module>workshop-app</module>
+        <module>craftdesk-data</module>
+        <module>craftdesk-fxapp</module>
         <module>craftdesk-app</module>
     </modules>
 
