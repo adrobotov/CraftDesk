@@ -1,36 +1,59 @@
 # CraftDesk — Система учёта мастерской
 
-JavaFX-приложение для управления заказами, клиентами, материалами и складом мастерской.
+JavaFX / Swing приложение для управления заказами, клиентами, материалами и складом мастерской.
 
 ## Стек
 
 - **Java 21** с модульной системой (JPMS)
-- **JavaFX 21** — десктопный UI
+- **JavaFX 21** — десктопный UI (JavaFX-клиент)
+- **Swing** — лёгкий клиент (Swing-клиент)
 - **Firebird 5** — реляционная БД
 - **Jaybird 5.0.5** — JDBC-драйвер для Firebird
 - **HikariCP 5.1.0** — пул соединений
 - **Maven** — сборка и управление зависимостями
 - **SLF4J** — логирование
+- **JUnit 5** — модульные тесты
 
 ## Архитектура
 
+Проект разделён на 3 Maven-модуля:
+
 ```
-org.avdrobotov.workshop
-├── WorkshopApp          — точка входа
-├── auth                 — аутентификация (SHA-256 + salt)
-├── config               — DataSourceProvider (HikariCP)
-├── dao                  — Data Access Objects
-├── model                — сущности (record)
-├── service              — бизнес-логика
-├── ui                   — контроллеры JavaFX
-└── util                 — утилиты (AlertFx, FirebirdErrors)
+craftdesk-parent (pom)
+├── craftdesk-data          — слой данных (модели, DAO, сервисы, auth)
+│   └── org.avdrobotov.craftdesk.data
+│       ├── config          — DataSourceProvider (HikariCP)
+│       ├── auth            — аутентификация (SHA-256 + salt)
+│       ├── model           — сущности (record)
+│       ├── dao             — Data Access Objects
+│       ├── service         — бизнес-логика
+│       └── util            — утилиты (FirebirdErrors)
+│
+├── craftdesk-fxapp         — JavaFX-клиент
+│   └── org.avdrobotov.craftdesk.fxapp
+│       ├── CraftDeskFxApp  — точка входа
+│       ├── ui              — контроллеры JavaFX
+│       └── util            — AlertFx (JavaFX-диалоги)
+│
+└── craftdesk-app           — Swing-клиент
+    └── org.avdrobotov.craftdesk
+        ├── CraftDeskApp    — точка входа
+        ├── ui              — Swing-окна
+        └── util            — Money
 ```
+
+Зависимости:
+- `craftdesk-data` — не зависит от UI (чистый Java)
+- `craftdesk-fxapp` → `craftdesk-data` + JavaFX
+- `craftdesk-app` → `craftdesk-data` + Swing
 
 ## Быстрый старт
 
-### 1. Установка Firebird
+### 1. Требования
 
-Установите [Firebird 5](https://www.firebirdsql.org/) на ваш сервер.
+- **JDK 21+**
+- **Maven 3.8+**
+- **Firebird 5** (локально или удалённо)
 
 ### 2. Создание базы данных
 
@@ -61,10 +84,24 @@ FB_USERNAME=sysdba
 FB_PASSWORD=ваш_пароль
 ```
 
-### 4. Запуск
+### 4. Сборка
 
 ```bash
+mvn clean compile
+```
+
+### 5. Запуск
+
+**JavaFX-клиент:**
+```bash
+cd craftdesk-fxapp
 mvn javafx:run
+```
+
+**Swing-клиент:**
+```bash
+cd craftdesk-app
+java -jar target/craftdesk-app-1.0.0.jar
 ```
 
 ## Первый вход
@@ -79,6 +116,7 @@ mvn javafx:run
 ### Аутентификация
 - Регистрация пользователей с хешированием паролей (SHA-256 + salt)
 - Три роли: ADMIN, MANAGER, MASTER
+- Constant-time сравнение хешей паролей
 - Сессия с хранением данных пользователя
 
 ### Заказы
@@ -115,7 +153,6 @@ mvn javafx:run
 - Ролевой доступ к данным
 - Гранты Firebird для ролей MANAGER и MASTER
 - Аудит изменений через триггеры
-- Constant-time сравнение хешей паролей
 
 ## База данных
 
@@ -144,6 +181,14 @@ mvn javafx:run
 ### Кодировка
 
 База данных использует кодировку **WIN1251**.
+
+## Тесты
+
+```bash
+mvn test
+```
+
+34 теста проходят в модуле `craftdesk-data` (модели, auth, утилиты).
 
 ## Лицензия
 
