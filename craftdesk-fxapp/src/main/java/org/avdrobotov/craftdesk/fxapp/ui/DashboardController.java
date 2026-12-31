@@ -1,9 +1,10 @@
 package org.avdrobotov.craftdesk.fxapp.ui;
 
-import org.avdrobotov.craftdesk.data.config.DataSourceProvider;
 import org.avdrobotov.craftdesk.fxapp.util.AlertFx;
+import org.avdrobotov.craftdesk.logic.report.DashboardService;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.event.EventHandler;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -14,16 +15,9 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
-import javafx.event.EventHandler;
 import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.math.BigDecimal;
-import java.sql.*;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
 
 /**
  * Контроллер дашборда с KPI.
@@ -39,37 +33,19 @@ public class DashboardController {
     @FXML private Label clientsLabel;
     @FXML private Label materialsLabel;
 
-    @FXML private TableView<KpiRow> recentOrdersTable;
-    @FXML private TableColumn<KpiRow, Integer> colNo;
-    @FXML private TableColumn<KpiRow, String> colClient;
-    @FXML private TableColumn<KpiRow, String> colStatus;
-    @FXML private TableColumn<KpiRow, String> colDeadline;
-    @FXML private TableColumn<KpiRow, String> colTotal;
+    @FXML private TableView<DashboardService.RecentOrderRow> recentOrdersTable;
+    @FXML private TableColumn<DashboardService.RecentOrderRow, Integer> colNo;
+    @FXML private TableColumn<DashboardService.RecentOrderRow, String> colClient;
+    @FXML private TableColumn<DashboardService.RecentOrderRow, String> colStatus;
+    @FXML private TableColumn<DashboardService.RecentOrderRow, String> colDeadline;
+    @FXML private TableColumn<DashboardService.RecentOrderRow, String> colTotal;
 
-    private final ObservableList<KpiRow> recentOrders = FXCollections.observableArrayList();
+    private final ObservableList<DashboardService.RecentOrderRow> recentOrders = FXCollections.observableArrayList();
     private static final Logger log = LoggerFactory.getLogger(DashboardController.class);
-    private static final DateTimeFormatter DF = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private DashboardService dashboardService;
 
-    public static class KpiRow {
-        private final int orderNo;
-        private final String clientName;
-        private final String status;
-        private final String deadline;
-        private final String total;
-
-        public KpiRow(int orderNo, String clientName, String status, String deadline, String total) {
-            this.orderNo = orderNo;
-            this.clientName = clientName;
-            this.status = status;
-            this.deadline = deadline;
-            this.total = total;
-        }
-
-        public int getOrderNo() { return orderNo; }
-        public String getClientName() { return clientName; }
-        public String getStatus() { return status; }
-        public String getDeadline() { return deadline; }
-        public String getTotal() { return total; }
+    public void initService(DashboardService dashboardService) {
+        this.dashboardService = dashboardService;
     }
 
     @FXML
@@ -81,8 +57,7 @@ public class DashboardController {
         colTotal.setCellValueFactory(new PropertyValueFactory<>("total"));
 
         recentOrdersTable.setItems(recentOrders);
-        loadKpis();
-        loadRecentOrders();
+        loadDashboard();
         setupKeyBindings();
     }
 
@@ -91,8 +66,7 @@ public class DashboardController {
             @Override
             public void handle(KeyEvent e) {
                 if (new KeyCodeCombination(KeyCode.R, KeyCombination.SHORTCUT_DOWN).match(e)) {
-                    loadKpis();
-                    loadRecentOrders();
+                    loadDashboard();
                     e.consume();
                 }
             }
@@ -100,71 +74,34 @@ public class DashboardController {
         totalOrdersLabel.getScene().getRoot().addEventFilter(KeyEvent.KEY_PRESSED, handler);
     }
 
-    private void loadKpis() {
-        try (var conn = DataSourceProvider.get().getConnection()) {
-            // Total orders
-            totalOrdersLabel.setText(count(conn, "SELECT COUNT(*) FROM ORDERS"));
-            // In progress
-            inProgressLabel.setText(count(conn, "SELECT COUNT(*) FROM ORDERS WHERE STATUS = 'IN_PROGRESS'"));
-            // Ready
-            readyLabel.setText(count(conn, "SELECT COUNT(*) FROM ORDERS WHERE STATUS = 'READY'"));
-            // Done
-            doneLabel.setText(count(conn, "SELECT COUNT(*) FROM ORDERS WHERE STATUS = 'DONE'"));
-            // Cancelled
-            cancelledLabel.setText(count(conn, "SELECT COUNT(*) FROM ORDERS WHERE STATUS = 'CANCELLED'"));
-            // Overdue
-            overdueLabel.setText(count(conn,
-                "SELECT COUNT(*) FROM ORDERS WHERE DEADLINE < CURRENT_DATE AND STATUS NOT IN ('DONE', 'CANCELLED')"));
-            // Clients
-            clientsLabel.setText(count(conn, "SELECT COUNT(*) FROM CLIENT"));
-            // Materials
-            materialsLabel.setText(count(conn, "SELECT COUNT(*) FROM MATERIAL"));
-        } catch (SQLException e) {
-            log.error("Failed to load KPIs", e);
+    private void loadDashboard() {
+        try {
+            DashboardService.DashboardData data = dashboardService().generateDashboard();
+            DashboardService.KpiData kpis = data.kpis();
+
+            totalOrdersLabel.setText(String.valueOf(kpis.totalOrders()));
+            inProgressLabel.setText(String.valueOf(kpis.inProgress()));
+            readyLabel.setText(String.valueOf(kpis.ready()));
+            doneLabel.setText(String.valueOf(kpis.done()));
+            cancelledLabel.setText(String.valueOf(kpis.cancelled()));
+            overdueLabel.setText(String.valueOf(kpis.overdue()));
+            clientsLabel.setText(String.valueOf(kpis.clients()));
+            materialsLabel.setText(String.valueOf(kpis.materials()));
+
+            recentOrders.setAll(data.recentOrders());
+        } catch (Exception e) {
+            log.error("Failed to load dashboard", e);
         }
     }
 
-    private String count(Connection conn, String sql) throws SQLException {
-        try (var stmt = conn.prepareStatement(sql);
-             var rs = stmt.executeQuery()) {
-            if (rs.next()) return String.valueOf(rs.getInt(1));
-        }
-        return "0";
-    }
-
-    private void loadRecentOrders() {
-        recentOrders.clear();
-        String sql = """
-            SELECT o.ORDER_NO, c.NAME AS CLIENT_NAME, o.STATUS,
-                   o.DEADLINE, o.TOTAL
-            FROM ORDERS o
-            JOIN CLIENT c ON o.CLIENT_ID = c.ID
-            ORDER BY o.ORDER_NO DESC
-            LIMIT 10
-            """;
-
-        try (var conn = DataSourceProvider.get().getConnection();
-             var stmt = conn.prepareStatement(sql);
-             var rs = stmt.executeQuery()) {
-
-            while (rs.next()) {
-                recentOrders.add(new KpiRow(
-                    rs.getInt("ORDER_NO"),
-                    rs.getString("CLIENT_NAME"),
-                    rs.getString("STATUS"),
-                    rs.getDate("DEADLINE") != null ? rs.getDate("DEADLINE").toLocalDate().format(DF) : "—",
-                    rs.getBigDecimal("TOTAL") != null ? rs.getBigDecimal("TOTAL").toPlainString() : "0"
-                ));
-            }
-        } catch (SQLException e) {
-            log.error("Failed to load recent orders", e);
-        }
+    private DashboardService dashboardService() {
+        if (dashboardService == null) dashboardService = new DashboardService();
+        return dashboardService;
     }
 
     @FXML
     private void onRefresh() {
-        loadKpis();
-        loadRecentOrders();
+        loadDashboard();
     }
 
     @FXML

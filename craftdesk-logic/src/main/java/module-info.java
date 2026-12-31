@@ -9,4 +9,5 @@ module org.avdrobotov.craftdesk.logic {
     exports org.avdrobotov.craftdesk.logic.material;
     exports org.avdrobotov.craftdesk.logic.report;
     exports org.avdrobotov.craftdesk.logic.export;
+    exports org.avdrobotov.craftdesk.logic.client;
 }
