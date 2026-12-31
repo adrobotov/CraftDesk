@@ -11,7 +11,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import org.slf4j.Logger;
@@ -70,11 +70,11 @@ public class MaterialSelectionController {
 
     @FXML
     public void initialize() {
-        colSku.setCellValueFactory(new PropertyValueFactory<>("sku"));
-        colName.setCellValueFactory(new PropertyValueFactory<>("name"));
-        colUnit.setCellValueFactory(new PropertyValueFactory<>("unit"));
-        colPrice.setCellValueFactory(new PropertyValueFactory<>("price"));
-        colQty.setCellValueFactory(new PropertyValueFactory<>("qty"));
+        colSku.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getSku()));
+        colName.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getName()));
+        colUnit.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getUnit()));
+        colPrice.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getPrice()));
+        colQty.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getQty()));
 
         materialsTable.setItems(filteredMaterials);
         materialsTable.getSelectionModel().selectedItemProperty().addListener((obs, old, newVal) -> {

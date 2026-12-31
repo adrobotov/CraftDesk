@@ -9,7 +9,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import org.slf4j.Logger;
@@ -34,10 +34,10 @@ public class ClientsController {
 
     @FXML
     public void initialize() {
-        colName.setCellValueFactory(new PropertyValueFactory<>("name"));
-        colPhone.setCellValueFactory(new PropertyValueFactory<>("phone"));
-        colEmail.setCellValueFactory(new PropertyValueFactory<>("email"));
-        colNote.setCellValueFactory(new PropertyValueFactory<>("note"));
+        colName.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().name()));
+        colPhone.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().phone()));
+        colEmail.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().email()));
+        colNote.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().note()));
 
         clientsTable.setItems(filteredClients);
         loadClients();

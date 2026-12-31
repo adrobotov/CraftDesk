@@ -1,5 +1,6 @@
 package org.avdrobotov.craftdesk.ui;
 
+import org.avdrobotov.craftdesk.logic.client.ClientListService;
 import org.avdrobotov.craftdesk.logic.material.MaterialListService;
 import org.avdrobotov.craftdesk.logic.material.MaterialSelectionValidator;
 import org.avdrobotov.craftdesk.logic.order.OrderCreationService;
@@ -62,6 +63,7 @@ public class NewOrderDialog extends JDialog {
 
     private final Session session;
     private final OrderCreationService orderCreationService = new OrderCreationService();
+    private final ClientListService clientListService = new ClientListService();
     private final MaterialListService materialListService = new MaterialListService();
     private final MaterialSelectionValidator validator = new MaterialSelectionValidator();
 
@@ -203,14 +205,9 @@ public class NewOrderDialog extends JDialog {
 
     private void loadClients() {
         Background.run(
-                () -> {
-                    try {
-                        return new org.avdrobotov.craftdesk.data.dao.ClientDao().findAll();
-                    } catch (Exception e) {
-                        throw new RuntimeException(e);
-                    }
-                },
-                clients -> clients.forEach(clientCombo::addItem),
+                clientListService::findAll,
+                clients -> clients.forEach(c -> clientCombo.addItem(new Client(
+                        c.id(), c.name(), c.phone(), c.email(), c.note(), null))),
                 error -> Ui.error(this, "Не удалось загрузить клиентов: " + error.getMessage()));
     }
 
@@ -272,35 +269,16 @@ public class NewOrderDialog extends JDialog {
 
         createButton.setEnabled(false);
         Background.run(
-                () -> createOrder(client, deadline, note, reservations),
-                orderNo -> {
-                    Ui.info(this, "Заказ #" + orderNo + " создан");
+                () -> orderCreationService.create(
+                        client.id(), session.userId(), deadline, note, reservations),
+                created -> {
+                    Ui.info(this, "Заказ #" + created.orderNo() + " создан");
                     dispose();
                 },
                 error -> {
                     createButton.setEnabled(true);
                     Ui.error(this, "Не удалось создать заказ: " + error.getMessage());
                 });
-    }
-
-    /**
-     * Создание заказа и резервирование материалов в одной транзакции.
-     */
-    private int createOrder(Client client, LocalDate deadline, String note,
-                            List<OrderCreationService.MaterialReservation> reservations)
-            throws Exception {
-        try (var conn = org.avdrobotov.craftdesk.data.config.DataSourceProvider.get().getConnection()) {
-            conn.setAutoCommit(false);
-            try {
-                var created = orderCreationService.create(
-                        conn, client.id(), session.userId(), deadline, note, reservations);
-                conn.commit();
-                return created.orderNo();
-            } catch (Exception e) {
-                conn.rollback();
-                throw e;
-            }
-        }
     }
 
     private static LocalDate toLocalDate(Object value) {

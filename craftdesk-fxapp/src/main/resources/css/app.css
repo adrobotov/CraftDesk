@@ -155,10 +155,53 @@
     -fx-background-color: #16213e;
 }
 
-.menu-bar .menu {
+.menu-bar .menu-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: white;
+    -fx-padding: 0 8;
+}
+
+.menu-bar .menu-button:hover,
+.menu-bar .menu-button:hover .label {
+    -fx-background-color: white;
+    -fx-text-fill: #0f3460;
+}
+
+.menu-bar .menu-button .label {
     -fx-text-fill: white;
 }
 
-.menu-bar .menu-item .label {
+/* Context menu (popup) */
+.context-menu {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #b0b0b0;
+    -fx-padding: 4 0;
+}
+
+.context-menu .menu-item {
+    -fx-background-color: transparent;
+}
+
+.context-menu .menu-item .label {
     -fx-text-fill: #333;
+}
+
+.context-menu .menu-item:hover {
+    -fx-background-color: #e8f0fe;
+}
+
+.context-menu .menu-item:hover .label {
+    -fx-text-fill: #0f3460;
+}
+
+.context-menu .menu-item:pressed {
+    -fx-background-color: #d0dce8;
+}
+
+.context-menu .menu-item:pressed .label {
+    -fx-text-fill: #0f3460;
+}
+
+.context-menu .separator {
+    -fx-padding: 4 0;
 }

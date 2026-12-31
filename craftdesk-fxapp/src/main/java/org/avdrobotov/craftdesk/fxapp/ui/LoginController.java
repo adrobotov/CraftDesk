@@ -80,13 +80,20 @@ public class LoginController {
                 stage.setScene(scene);
                 stage.show();
             });
-        } catch (IOException e) {
+        } catch (Exception e) {
             log.error("Failed to load orders.fxml", e);
-            String msg = e.getMessage();
-            if (msg == null && e.getCause() != null) {
-                msg = e.getCause().getMessage();
+            e.printStackTrace();
+            StringBuilder sb = new StringBuilder();
+            Throwable cause = e;
+            while (cause != null) {
+                sb.append(cause.getClass().getName());
+                if (cause.getMessage() != null) {
+                    sb.append(": ").append(cause.getMessage());
+                }
+                cause = cause.getCause();
+                if (cause != null) sb.append(" -> ");
             }
-            AlertFx.error("Ошибка", "Загрузка заказов", msg != null ? msg : e.getClass().getSimpleName());
+            AlertFx.error("Ошибка", "Загрузка заказов", sb.toString());
         }
     }
 }

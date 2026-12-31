@@ -9,7 +9,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import org.slf4j.Logger;
@@ -35,11 +35,11 @@ public class MaterialsController {
 
     @FXML
     public void initialize() {
-        colSku.setCellValueFactory(new PropertyValueFactory<>("sku"));
-        colName.setCellValueFactory(new PropertyValueFactory<>("name"));
-        colUnit.setCellValueFactory(new PropertyValueFactory<>("unit"));
-        colPrice.setCellValueFactory(new PropertyValueFactory<>("price"));
-        colQty.setCellValueFactory(new PropertyValueFactory<>("qty"));
+        colSku.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().sku()));
+        colName.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().name()));
+        colUnit.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().unit()));
+        colPrice.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().price()));
+        colQty.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().qty() + ""));
 
         materialsTable.setItems(filteredMaterials);
         loadMaterials();

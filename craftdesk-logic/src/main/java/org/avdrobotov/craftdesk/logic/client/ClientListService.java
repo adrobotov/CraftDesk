@@ -54,6 +54,26 @@ public class ClientListService {
     }
 
     /**
+     * Сохранить клиента (создание или обновление).
+     */
+    public int save(String name, String phone, String email, String note) throws SQLException {
+        if (name == null || name.isBlank()) {
+            throw new SQLException("Название клиента не может быть пустым");
+        }
+        return clientDao.create(name, phone, email, note);
+    }
+
+    /**
+     * Обновить клиента.
+     */
+    public void update(int id, String name, String phone, String email, String note) throws SQLException {
+        if (name == null || name.isBlank()) {
+            throw new SQLException("Название клиента не может быть пустым");
+        }
+        clientDao.update(id, name, phone, email, note);
+    }
+
+    /**
      * Отфильтровать клиентов по поисковому запросу.
      */
     public List<ClientListItem> filterByQuery(List<ClientListItem> allClients, String query) {

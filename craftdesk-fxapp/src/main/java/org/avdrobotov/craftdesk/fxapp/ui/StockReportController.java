@@ -9,7 +9,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,13 +40,13 @@ public class StockReportController {
 
     @FXML
     public void initialize() {
-        colSku.setCellValueFactory(new PropertyValueFactory<>("sku"));
-        colName.setCellValueFactory(new PropertyValueFactory<>("name"));
-        colUnit.setCellValueFactory(new PropertyValueFactory<>("unit"));
-        colPrice.setCellValueFactory(new PropertyValueFactory<>("price"));
-        colQty.setCellValueFactory(new PropertyValueFactory<>("qty"));
-        colValue.setCellValueFactory(new PropertyValueFactory<>("value"));
-        colAlert.setCellValueFactory(new PropertyValueFactory<>("alert"));
+        colSku.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().sku()));
+        colName.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().name()));
+        colUnit.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().unit()));
+        colPrice.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().price()));
+        colQty.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().qty()));
+        colValue.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().value()));
+        colAlert.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().alert()));
 
         materialsTable.setItems(reportRows);
         loadReport();

@@ -39,6 +39,26 @@ public class OrderCreationService {
     public record CreatedOrder(int id, int orderNo) {}
 
     /**
+     * Создать заказ с резервированием материалов (авто-транзакция).
+     */
+    public CreatedOrder create(int clientId, Integer managerId,
+                                LocalDate deadline, String note,
+                                List<MaterialReservation> reservations)
+            throws SQLException, BusinessException, InterruptedException {
+        try (var conn = org.avdrobotov.craftdesk.data.config.DataSourceProvider.get().getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                CreatedOrder result = create(conn, clientId, managerId, deadline, note, reservations);
+                conn.commit();
+                return result;
+            } catch (Exception e) {
+                conn.rollback();
+                throw e;
+            }
+        }
+    }
+
+    /**
      * Создать заказ с резервированием материалов в одной транзакции.
      */
     public CreatedOrder create(Connection conn, int clientId, Integer managerId,

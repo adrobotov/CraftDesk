@@ -59,6 +59,13 @@ public class OrderListService {
     }
 
     /**
+     * Обновить статус заказа.
+     */
+    public void updateStatus(int orderId, String status) throws SQLException {
+        orderDao.updateStatus(orderId, status);
+    }
+
+    /**
      * Получить детальную информацию о заказе.
      */
     public OrderDetailItem findById(int orderId) throws SQLException {

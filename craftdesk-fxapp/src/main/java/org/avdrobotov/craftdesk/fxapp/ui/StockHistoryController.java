@@ -9,7 +9,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,12 +35,12 @@ public class StockHistoryController {
 
     @FXML
     public void initialize() {
-        colTimestamp.setCellValueFactory(new PropertyValueFactory<>("timestamp"));
-        colMaterial.setCellValueFactory(new PropertyValueFactory<>("material"));
-        colQty.setCellValueFactory(new PropertyValueFactory<>("qty"));
-        colMoveType.setCellValueFactory(new PropertyValueFactory<>("moveType"));
-        colOrderId.setCellValueFactory(new PropertyValueFactory<>("orderId"));
-        colEmployee.setCellValueFactory(new PropertyValueFactory<>("employee"));
+        colTimestamp.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().timestamp()));
+        colMaterial.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().material()));
+        colQty.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().qty()));
+        colMoveType.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().moveType()));
+        colOrderId.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().orderId()));
+        colEmployee.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().employee()));
 
         historyTable.setItems(filteredRows);
         loadHistory();

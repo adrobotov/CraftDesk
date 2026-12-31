@@ -10,7 +10,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -66,12 +66,12 @@ public class AuditLogController {
 
     @FXML
     public void initialize() {
-        colTimestamp.setCellValueFactory(new PropertyValueFactory<>("timestamp"));
-        colUser.setCellValueFactory(new PropertyValueFactory<>("userName"));
-        colTable.setCellValueFactory(new PropertyValueFactory<>("tableName"));
-        colAction.setCellValueFactory(new PropertyValueFactory<>("action"));
-        colRecordId.setCellValueFactory(new PropertyValueFactory<>("recordId"));
-        colDetails.setCellValueFactory(new PropertyValueFactory<>("details"));
+        colTimestamp.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getTimestamp()));
+        colUser.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getUserName()));
+        colTable.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getTableName()));
+        colAction.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getAction()));
+        colRecordId.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getRecordId()));
+        colDetails.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getDetails()));
 
         auditTable.setItems(filteredAudits);
         loadAuditLog();

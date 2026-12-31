@@ -64,6 +64,31 @@ public class MaterialListService {
     }
 
     /**
+     * Сохранить материал (создание или обновление).
+     */
+    public MaterialListItem save(int id, String sku, String name, String unit,
+                                  BigDecimal price, double qty) throws SQLException {
+        if (id <= 0) {
+            int newId = materialDao.create(sku, name, unit, price, qty);
+            return toListItem(materialDao.findById(newId));
+        } else {
+            materialDao.update(id, sku, name, unit, price, qty);
+            return toListItem(materialDao.findById(id));
+        }
+    }
+
+    private MaterialListItem toListItem(Material m) {
+        return new MaterialListItem(
+            m.id(),
+            m.sku(),
+            m.name(),
+            m.unit() != null ? m.unit() : "",
+            m.price().toPlainString(),
+            m.qty()
+        );
+    }
+
+    /**
      * Отфильтровать материалы по поисковому запросу.
      */
     public List<MaterialListItem> filterByQuery(List<MaterialListItem> allMaterials, String query) {

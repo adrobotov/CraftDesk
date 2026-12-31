@@ -10,7 +10,8 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.SimpleIntegerProperty;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
@@ -50,11 +51,11 @@ public class DashboardController {
 
     @FXML
     public void initialize() {
-        colNo.setCellValueFactory(new PropertyValueFactory<>("orderNo"));
-        colClient.setCellValueFactory(new PropertyValueFactory<>("clientName"));
-        colStatus.setCellValueFactory(new PropertyValueFactory<>("status"));
-        colDeadline.setCellValueFactory(new PropertyValueFactory<>("deadline"));
-        colTotal.setCellValueFactory(new PropertyValueFactory<>("total"));
+        colNo.setCellValueFactory(cellData -> new SimpleIntegerProperty(cellData.getValue().orderNo()).asObject());
+        colClient.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().clientName()));
+        colStatus.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().status()));
+        colDeadline.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().deadline()));
+        colTotal.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().total()));
 
         recentOrdersTable.setItems(recentOrders);
         loadDashboard();

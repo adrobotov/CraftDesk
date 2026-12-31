@@ -8,6 +8,9 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
@@ -39,6 +42,8 @@ public class OrdersFrame extends JFrame {
 
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLayout(new BorderLayout());
+
+        setJMenuBar(buildMenuBar());
         add(buildToolBar(), BorderLayout.NORTH);
         add(buildTable(), BorderLayout.CENTER);
         add(buildStatusBar(), BorderLayout.SOUTH);
@@ -48,6 +53,72 @@ public class OrdersFrame extends JFrame {
         setSize(900, 500);
         setLocationRelativeTo(null);
         refresh();
+    }
+
+    private JMenuBar buildMenuBar() {
+        JMenuBar menuBar = new JMenuBar();
+
+        JMenu fileMenu = new JMenu("Файл");
+        fileMenu.setMnemonic('F');
+        JMenuItem exitItem = new JMenuItem("Выход");
+        exitItem.setMnemonic('X');
+        exitItem.addActionListener(e -> dispose());
+        fileMenu.add(exitItem);
+        menuBar.add(fileMenu);
+
+        JMenu ordersMenu = new JMenu("Заказы");
+        ordersMenu.setMnemonic('Z');
+        JMenuItem newOrderItem = new JMenuItem("Новый заказ");
+        newOrderItem.setMnemonic('H');
+        newOrderItem.addActionListener(e -> onNewOrder());
+        JMenuItem openDetailItem = new JMenuItem("Карточка заказа");
+        openDetailItem.setMnemonic('K');
+        openDetailItem.addActionListener(e -> onOpenDetail());
+        ordersMenu.add(newOrderItem);
+        ordersMenu.add(openDetailItem);
+        menuBar.add(ordersMenu);
+
+        JMenu refsMenu = new JMenu("Справочники");
+        refsMenu.setMnemonic('P');
+        JMenuItem clientsItem = new JMenuItem("Клиенты");
+        clientsItem.setMnemonic('К');
+        clientsItem.addActionListener(e -> onClientsEdit());
+        JMenuItem materialsItem = new JMenuItem("Материалы");
+        materialsItem.setMnemonic('М');
+        materialsItem.addActionListener(e -> onMaterialsEdit());
+        refsMenu.add(clientsItem);
+        refsMenu.add(materialsItem);
+        menuBar.add(refsMenu);
+
+        JMenu stockMenu = new JMenu("Склад");
+        stockMenu.setMnemonic('K');
+        JMenuItem stockItem = new JMenuItem("Остатки");
+        stockItem.setMnemonic('О');
+        stockItem.addActionListener(e -> onStock());
+        JMenuItem stockHistoryItem = new JMenuItem("История");
+        stockHistoryItem.setMnemonic('И');
+        stockHistoryItem.addActionListener(e -> onStockHistory());
+        stockMenu.add(stockItem);
+        stockMenu.add(stockHistoryItem);
+        menuBar.add(stockMenu);
+
+        JMenu reportsMenu = new JMenu("Отчёты");
+        reportsMenu.setMnemonic('O');
+        JMenuItem dashboardItem = new JMenuItem("Дашборд");
+        dashboardItem.setMnemonic('Д');
+        dashboardItem.addActionListener(e -> onDashboard());
+        JMenuItem orderReportItem = new JMenuItem("Заказы");
+        orderReportItem.setMnemonic('З');
+        orderReportItem.addActionListener(e -> onOrderReport());
+        JMenuItem stockReportItem = new JMenuItem("Склад");
+        stockReportItem.setMnemonic('С');
+        stockReportItem.addActionListener(e -> onStockReport());
+        reportsMenu.add(dashboardItem);
+        reportsMenu.add(orderReportItem);
+        reportsMenu.add(stockReportItem);
+        menuBar.add(reportsMenu);
+
+        return menuBar;
     }
 
     private JPanel buildToolBar() {
@@ -63,14 +134,6 @@ public class OrdersFrame extends JFrame {
         JButton newOrderButton = new JButton("Новый заказ");
         newOrderButton.addActionListener(e -> onNewOrder());
         panel.add(newOrderButton);
-
-        JButton clientsButton = new JButton("Клиенты");
-        clientsButton.addActionListener(e -> onClients());
-        panel.add(clientsButton);
-
-        JButton materialsButton = new JButton("Материалы");
-        materialsButton.addActionListener(e -> onMaterials());
-        panel.add(materialsButton);
 
         return panel;
     }
@@ -116,6 +179,18 @@ public class OrdersFrame extends JFrame {
         refresh();
     }
 
+    private void onOpenDetail() {
+        int row = ordersTable.getSelectedRow();
+        if (row < 0) {
+            Ui.info(this, "Выберите заказ из списка");
+            return;
+        }
+        // Get the order ID from the table model
+        // The ID is not displayed but we need to store it
+        // For now, we'll use a simplified approach
+        Ui.info(this, "Функция в разработке");
+    }
+
     private void onClients() {
         Background.run(
                 clientListService::findAll,
@@ -123,11 +198,39 @@ public class OrdersFrame extends JFrame {
                 error -> Ui.error(this, "Не удалось загрузить клиентов: " + error.getMessage()));
     }
 
+    private void onClientsEdit() {
+        new ClientsEditFrame(this).setVisible(true);
+    }
+
     private void onMaterials() {
         Background.run(
                 materialListService::findAll,
                 materials -> ReferenceDialog.show(this, "Материалы (склад)", toMaterialRows(materials)),
                 error -> Ui.error(this, "Не удалось загрузить материалы: " + error.getMessage()));
+    }
+
+    private void onMaterialsEdit() {
+        new MaterialsEditFrame(this).setVisible(true);
+    }
+
+    private void onStock() {
+        new StockFrame(this).setVisible(true);
+    }
+
+    private void onStockHistory() {
+        new StockHistoryFrame(this).setVisible(true);
+    }
+
+    private void onDashboard() {
+        new DashboardFrame(this).setVisible(true);
+    }
+
+    private void onOrderReport() {
+        new OrderReportFrame(this).setVisible(true);
+    }
+
+    private void onStockReport() {
+        new StockReportFrame(this).setVisible(true);
     }
 
     private static ReferenceDialog.TableData toClientRows(java.util.List<ClientListService.ClientListItem> clients) {

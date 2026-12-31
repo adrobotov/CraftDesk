@@ -18,7 +18,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -122,9 +122,9 @@ public class NewOrderController {
     }
 
     private void setupMaterialTable() {
-        colMaterialName.setCellValueFactory(new PropertyValueFactory<>("name"));
-        colMaterialSku.setCellValueFactory(new PropertyValueFactory<>("sku"));
-        colMaterialUnit.setCellValueFactory(new PropertyValueFactory<>("unit"));
+        colMaterialName.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getName()));
+        colMaterialSku.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getSku()));
+        colMaterialUnit.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getUnit()));
         colMaterialPrice.setCellValueFactory(c ->
             new SimpleObjectProperty<>(c.getValue().getMaterial().price().toPlainString()));
         colMaterialQty.setCellValueFactory(c -> c.getValue().quantityProperty().asString("%.3f"));

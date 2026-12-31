@@ -11,7 +11,6 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
@@ -51,19 +50,20 @@ public class OrdersController {
 
     @FXML
     public void initialize() {
-        colNo.setCellValueFactory(new PropertyValueFactory<>("orderNo"));
-        colClient.setCellValueFactory(new PropertyValueFactory<>("clientName"));
-        colStatus.setCellValueFactory(new PropertyValueFactory<>("status"));
-        colDeadline.setCellValueFactory(new PropertyValueFactory<>("deadline"));
-        colTotal.setCellValueFactory(new PropertyValueFactory<>("total"));
-        colNote.setCellValueFactory(new PropertyValueFactory<>("note"));
+        colNo.setCellValueFactory(cellData -> new javafx.beans.property.SimpleIntegerProperty(cellData.getValue().orderNo()).asObject());
+        colClient.setCellValueFactory(cellData -> new javafx.beans.property.SimpleStringProperty(cellData.getValue().clientName()));
+        colStatus.setCellValueFactory(cellData -> new javafx.beans.property.SimpleStringProperty(cellData.getValue().status()));
+        colDeadline.setCellValueFactory(cellData -> new javafx.beans.property.SimpleStringProperty(cellData.getValue().deadline()));
+        colTotal.setCellValueFactory(cellData -> new javafx.beans.property.SimpleStringProperty(cellData.getValue().total()));
+        colNote.setCellValueFactory(cellData -> new javafx.beans.property.SimpleStringProperty(cellData.getValue().note()));
 
         ordersTable.setItems(FXCollections.observableArrayList());
         onRefresh();
-        setupKeyBindings();
     }
 
     private void setupKeyBindings() {
+        Scene scene = ordersTable.getScene();
+        if (scene == null) return;
         EventHandler<KeyEvent> handler = new EventHandler<KeyEvent>() {
             @Override
             public void handle(KeyEvent e) {
@@ -76,7 +76,7 @@ public class OrdersController {
                 }
             }
         };
-        ordersTable.getScene().getRoot().addEventFilter(KeyEvent.KEY_PRESSED, handler);
+        scene.getRoot().addEventFilter(KeyEvent.KEY_PRESSED, handler);
     }
 
     @FXML
@@ -86,6 +86,7 @@ public class OrdersController {
             var items = orderListService().listOpen();
             ordersTable.getItems().setAll(items);
             statusLabel.setText("Загружено: " + items.size());
+            setupKeyBindings();
         } catch (Exception e) {
             log.error("Failed to load orders", e);
             AlertFx.error("Ошибка", "Загрузка", e.getMessage());

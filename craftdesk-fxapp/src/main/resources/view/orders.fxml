@@ -22,12 +22,10 @@
             <MenuBar>
                 <Menu text="_Файл">
                     <MenuItem text="_Обновить" onAction="#onRefresh" mnemonicParsing="true"/>
-                    <SeparatorMenuItem/>
                     <MenuItem text="Вы_ход" onAction="#onExit" mnemonicParsing="true"/>
                 </Menu>
                 <Menu text="_Заказы">
                     <MenuItem text="_Новый заказ" onAction="#onNewOrder" mnemonicParsing="true"/>
-                    <SeparatorMenuItem/>
                     <MenuItem text="_Карточка заказа" onAction="#onOpenDetail" mnemonicParsing="true"/>
                 </Menu>
                 <Menu text="_Справочники">
@@ -40,7 +38,6 @@
                 </Menu>
                 <Menu text="_Отчёты">
                     <MenuItem text="📊 _Дашборд" onAction="#onDashboard" mnemonicParsing="true"/>
-                    <SeparatorMenuItem/>
                     <MenuItem text="📋 _Заказы" onAction="#onOrderReport" mnemonicParsing="true"/>
                     <MenuItem text="📦 _Склад" onAction="#onStockReport" mnemonicParsing="true"/>
                 </Menu>

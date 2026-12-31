@@ -11,7 +11,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.layout.HBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -70,11 +70,11 @@ public class OrderStagesController {
 
     @FXML
     public void initialize() {
-        colPosition.setCellValueFactory(new PropertyValueFactory<>("position"));
-        colName.setCellValueFactory(new PropertyValueFactory<>("name"));
-        colStatus.setCellValueFactory(new PropertyValueFactory<>("status"));
-        colStartedAt.setCellValueFactory(new PropertyValueFactory<>("startedAt"));
-        colFinishedAt.setCellValueFactory(new PropertyValueFactory<>("finishedAt"));
+        colPosition.setCellValueFactory(cellData -> new javafx.beans.property.SimpleIntegerProperty(cellData.getValue().getPosition()).asObject());
+        colName.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getName()));
+        colStatus.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getStatus()));
+        colStartedAt.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getStartedAt()));
+        colFinishedAt.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getFinishedAt()));
 
         // Action column with status buttons
         colActions.setCellFactory(col -> new TableCell<>() {
