@@ -1,9 +1,8 @@
 package org.avdrobotov.craftdesk.ui;
 
+import org.avdrobotov.craftdesk.logic.material.MaterialListService;
+import org.avdrobotov.craftdesk.logic.material.MaterialSelectionValidator;
 import org.avdrobotov.craftdesk.util.Money;
-import org.avdrobotov.craftdesk.data.dao.MaterialDao;
-import org.avdrobotov.craftdesk.data.model.Material;
-
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -41,7 +40,7 @@ public class MaterialSelectionDialog extends JDialog {
     /**
      * Результат выбора: материал и количество.
      */
-    public record Selection(Material material, BigDecimal quantity) {}
+    public record Selection(org.avdrobotov.craftdesk.data.model.Material material, BigDecimal quantity) {}
 
     private final JTextField searchField = new JTextField(24);
     private final DefaultTableModel model = nonEditableModel();
@@ -51,10 +50,13 @@ public class MaterialSelectionDialog extends JDialog {
     private final JSpinner quantitySpinner = new JSpinner(quantityModel);
     private final JLabel unitLabel = new JLabel(" ");
 
+    private final MaterialListService materialListService = new MaterialListService();
+    private final MaterialSelectionValidator validator = new MaterialSelectionValidator();
+
     /** Все доступные к резерву позиции (остаток > 0). */
-    private List<Material> available = List.of();
+    private List<MaterialListService.MaterialListItem> available = List.of();
     /** Позиции, отображённые в таблице с учётом фильтра поиска. */
-    private List<Material> visible = List.of();
+    private List<MaterialListService.MaterialListItem> visible = List.of();
     private Selection selection;
 
     public MaterialSelectionDialog(Window owner) {
@@ -135,10 +137,12 @@ public class MaterialSelectionDialog extends JDialog {
 
     private void loadMaterials() {
         Background.run(
-                () -> new MaterialDao().findAll(),
+                materialListService::findAll,
                 loaded -> {
                     // как в JavaFX-версии: к резерву доступны только позиции с остатком > 0
-                    available = loaded.stream().filter(m -> m.qty() > 0).toList();
+                    available = loaded.stream()
+                            .filter(item -> item.qty() > 0)
+                            .toList();
                     applyFilter();
                 },
                 error -> Ui.error(this, "Не удалось загрузить материалы: " + error.getMessage()));
@@ -148,54 +152,64 @@ public class MaterialSelectionDialog extends JDialog {
         String query = searchField.getText().trim().toLowerCase();
         visible = new ArrayList<>();
         model.setRowCount(0);
-        for (Material m : available) {
+        for (MaterialListService.MaterialListItem item : available) {
             if (query.isEmpty()
-                    || m.name().toLowerCase().contains(query)
-                    || m.sku().toLowerCase().contains(query)) {
-                visible.add(m);
-                model.addRow(toRow(m));
+                    || item.name().toLowerCase().contains(query)
+                    || item.sku().toLowerCase().contains(query)) {
+                visible.add(item);
+                model.addRow(toRow(item));
             }
         }
     }
 
-    private static Object[] toRow(Material m) {
-        BigDecimal qty = BigDecimal.valueOf(m.qty());
-        return new Object[]{m.sku(), m.name(), m.unit(), Money.format(m.price()), Money.quantity(qty)};
+    private static Object[] toRow(MaterialListService.MaterialListItem item) {
+        BigDecimal qty = BigDecimal.valueOf(item.qty());
+        return new Object[]{item.sku(), item.name(), item.unit(), item.price(), Money.quantity(qty)};
     }
 
     private void onMaterialSelected() {
-        Material material = selectedMaterial();
-        unitLabel.setText(material == null ? " " : material.unit());
-        if (material != null) {
+        MaterialListService.MaterialListItem item = selectedMaterial();
+        unitLabel.setText(item == null ? " " : item.unit());
+        if (item != null) {
             quantityModel.setValue(BigDecimal.ONE);
         }
     }
 
-    private Material selectedMaterial() {
+    private MaterialListService.MaterialListItem selectedMaterial() {
         int row = materialsTable.getSelectedRow();
         return row < 0 || row >= visible.size() ? null : visible.get(row);
     }
 
     private void onAdd() {
-        Material material = selectedMaterial();
-        if (material == null) {
+        MaterialListService.MaterialListItem item = selectedMaterial();
+        if (item == null) {
             Ui.info(this, "Выберите материал из списка");
             return;
         }
 
         BigDecimal requested = (BigDecimal) quantityModel.getValue();
-        if (requested.compareTo(BigDecimal.ZERO) <= 0) {
-            Ui.info(this, "Количество должно быть больше нуля");
+        MaterialSelectionValidator.ValidationResult qtyResult = validator.validateQuantity(requested);
+        if (!qtyResult.valid()) {
+            Ui.info(this, qtyResult.errorMessage());
             return;
         }
 
-        BigDecimal availableQty = BigDecimal.valueOf(material.qty());
-        if (requested.compareTo(availableQty) > 0) {
-            Ui.info(this, "Доступно: " + Money.quantity(availableQty) + " " + material.unit());
+        BigDecimal availableQty = BigDecimal.valueOf(item.qty());
+        MaterialSelectionValidator.ValidationResult stockResult = validator.validateWriteOff(availableQty, requested);
+        if (!stockResult.valid()) {
+            Ui.info(this, stockResult.errorMessage());
             return;
         }
 
-        selection = new Selection(material, requested);
+        // Load full Material from DAO for the selection
+        try {
+            org.avdrobotov.craftdesk.data.model.Material material = materialListService.findById(item.id());
+            selection = new Selection(material, requested);
+        } catch (Exception e) {
+            Ui.error(this, "Не удалось загрузить материал: " + e.getMessage());
+            return;
+        }
+
         dispose();
     }
 

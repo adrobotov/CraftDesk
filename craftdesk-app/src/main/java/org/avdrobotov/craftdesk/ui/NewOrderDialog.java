@@ -1,13 +1,11 @@
 package org.avdrobotov.craftdesk.ui;
 
+import org.avdrobotov.craftdesk.logic.material.MaterialListService;
+import org.avdrobotov.craftdesk.logic.material.MaterialSelectionValidator;
+import org.avdrobotov.craftdesk.logic.order.OrderCreationService;
 import org.avdrobotov.craftdesk.util.Money;
 import org.avdrobotov.craftdesk.data.auth.Session;
-import org.avdrobotov.craftdesk.data.config.DataSourceProvider;
-import org.avdrobotov.craftdesk.data.dao.ClientDao;
 import org.avdrobotov.craftdesk.data.model.Client;
-import org.avdrobotov.craftdesk.data.model.Material;
-import org.avdrobotov.craftdesk.data.service.OrderService;
-import org.avdrobotov.craftdesk.data.service.StockService;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
@@ -36,7 +34,6 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.math.BigDecimal;
-import java.sql.Connection;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -57,15 +54,16 @@ public class NewOrderDialog extends JDialog {
     /**
      * Строка таблицы выбранных материалов.
      */
-    private record MaterialLine(Material material, BigDecimal quantity) {
+    private record MaterialLine(org.avdrobotov.craftdesk.data.model.Material material, BigDecimal quantity) {
         BigDecimal lineTotal() {
             return material.price().multiply(quantity);
         }
     }
 
     private final Session session;
-    private final OrderService orderService = new OrderService();
-    private final StockService stockService = new StockService();
+    private final OrderCreationService orderCreationService = new OrderCreationService();
+    private final MaterialListService materialListService = new MaterialListService();
+    private final MaterialSelectionValidator validator = new MaterialSelectionValidator();
 
     private final JComboBox<Client> clientCombo = new JComboBox<>();
     private final JTextField managerField = new JTextField(18);
@@ -205,11 +203,14 @@ public class NewOrderDialog extends JDialog {
 
     private void loadClients() {
         Background.run(
-                new ClientDao()::findAll,
-                clients -> {
-                    clientCombo.removeAllItems();
-                    clients.forEach(clientCombo::addItem);
+                () -> {
+                    try {
+                        return new org.avdrobotov.craftdesk.data.dao.ClientDao().findAll();
+                    } catch (Exception e) {
+                        throw new RuntimeException(e);
+                    }
                 },
+                clients -> clients.forEach(clientCombo::addItem),
                 error -> Ui.error(this, "Не удалось загрузить клиентов: " + error.getMessage()));
     }
 
@@ -233,16 +234,19 @@ public class NewOrderDialog extends JDialog {
 
     private void reloadMaterials() {
         materialsModel.setRowCount(0);
-        BigDecimal total = BigDecimal.ZERO;
+        BigDecimal total = MaterialSelectionValidator.calculateTotal(
+                lines.stream()
+                        .map(l -> new MaterialSelectionValidator.SelectedMaterial(l.material(), l.quantity()))
+                        .toList());
+
         for (MaterialLine line : lines) {
-            Material m = line.material();
+            org.avdrobotov.craftdesk.data.model.Material m = line.material();
             materialsModel.addRow(new Object[]{
                     m.name(), m.sku(), m.unit(),
                     Money.format(m.price()),
                     Money.quantity(line.quantity()),
                     Money.format(line.lineTotal())
             });
-            total = total.add(line.lineTotal());
         }
         totalLabel.setText(Money.format(total));
     }
@@ -261,11 +265,14 @@ public class NewOrderDialog extends JDialog {
 
         LocalDate deadline = noDeadlineCheck.isSelected() ? null : toLocalDate(deadlineSpinner.getValue());
         String note = noteField.getText().trim();
-        List<MaterialLine> snapshot = List.copyOf(lines);
+        List<OrderCreationService.MaterialReservation> reservations = lines.stream()
+                .map(l -> new OrderCreationService.MaterialReservation(
+                        l.material().id(), l.quantity()))
+                .toList();
 
         createButton.setEnabled(false);
         Background.run(
-                () -> createOrder(client, deadline, note, snapshot),
+                () -> createOrder(client, deadline, note, reservations),
                 orderNo -> {
                     Ui.info(this, "Заказ #" + orderNo + " создан");
                     dispose();
@@ -279,19 +286,14 @@ public class NewOrderDialog extends JDialog {
     /**
      * Создание заказа и резервирование материалов в одной транзакции.
      */
-    private int createOrder(Client client, LocalDate deadline, String note, List<MaterialLine> orderLines)
+    private int createOrder(Client client, LocalDate deadline, String note,
+                            List<OrderCreationService.MaterialReservation> reservations)
             throws Exception {
-        try (Connection conn = DataSourceProvider.get().getConnection()) {
+        try (var conn = org.avdrobotov.craftdesk.data.config.DataSourceProvider.get().getConnection()) {
             conn.setAutoCommit(false);
             try {
-                var created = orderService.createOrderInTransaction(
-                        conn, client.id(), session.userId(), deadline, note);
-
-                for (MaterialLine line : orderLines) {
-                    stockService.reserveInTransaction(conn, created.id(),
-                            line.material().id(), line.quantity(), session.userId());
-                }
-
+                var created = orderCreationService.create(
+                        conn, client.id(), session.userId(), deadline, note, reservations);
                 conn.commit();
                 return created.orderNo();
             } catch (Exception e) {

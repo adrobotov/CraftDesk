@@ -10,7 +10,10 @@ import java.util.List;
  */
 public final class MaterialSelectionValidator {
 
-    private MaterialSelectionValidator() {}
+    /**
+     * Конструктор для предотвращения наследования.
+     */
+    public MaterialSelectionValidator() {}
 
     /**
      * Результат валидации.
@@ -47,6 +50,20 @@ public final class MaterialSelectionValidator {
         if (selection.quantity().compareTo(available) > 0) {
             return new ValidationResult(false,
                 "Недостаточно материала. Доступно: " + available.toPlainString() + " " + selection.material().unit());
+        }
+        return new ValidationResult(true, null);
+    }
+
+    /**
+     * Валидировать списание: количество не превышает доступный остаток.
+     */
+    public ValidationResult validateWriteOff(BigDecimal availableQty, BigDecimal requestedQty) {
+        if (requestedQty == null || requestedQty.compareTo(BigDecimal.ZERO) <= 0) {
+            return new ValidationResult(false, "Количество должно быть больше нуля");
+        }
+        if (requestedQty.compareTo(availableQty) > 0) {
+            return new ValidationResult(false,
+                "Недостаточно материала. Доступно: " + availableQty.toPlainString());
         }
         return new ValidationResult(true, null);
     }
