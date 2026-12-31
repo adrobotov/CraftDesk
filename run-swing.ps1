@@ -18,6 +18,6 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "Сборка завершена." -ForegroundColor Green
 Write-Host ""
 
-# Запуск Swing-клиента
+# Запуск Swing-клиента (cmd /c для обхода проблем PowerShell с аргументами)
 Write-Host "Запуск Swing-клиента..." -ForegroundColor Yellow
-mvn -f craftdesk-app/pom.xml exec:java -Dexec.mainClass="org.avdrobotov.craftdesk.CraftDeskApp" -q
+cmd /c "mvn -f craftdesk-app/pom.xml exec:java -Dexec.mainClass=org.avdrobotov.craftdesk.CraftDeskApp"

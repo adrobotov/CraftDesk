@@ -18,6 +18,6 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "Сборка завершена." -ForegroundColor Green
 Write-Host ""
 
-# Запуск JavaFX-клиента
+# Запуск JavaFX-клиента (cmd /c для обхода проблем PowerShell с аргументами)
 Write-Host "Запуск JavaFX-клиента..." -ForegroundColor Yellow
-mvn -f craftdesk-fxapp/pom javafx:run
+cmd /c "mvn -f craftdesk-fxapp/pom.xml javafx:run"
