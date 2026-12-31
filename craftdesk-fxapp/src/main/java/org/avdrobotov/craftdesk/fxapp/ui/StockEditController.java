@@ -1,8 +1,8 @@
 package org.avdrobotov.craftdesk.fxapp.ui;
 
+import org.avdrobotov.craftdesk.data.config.DataSourceProvider;
 import org.avdrobotov.craftdesk.data.dao.MaterialDao;
 import org.avdrobotov.craftdesk.data.model.Material;
-import org.avdrobotov.craftdesk.data.service.StockService;
 import org.avdrobotov.craftdesk.fxapp.util.AlertFx;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
@@ -12,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
+import java.sql.Connection;
 import java.sql.SQLException;
 
 /**
@@ -27,7 +28,6 @@ public class StockEditController {
     private Material material;
     private StockController.MaterialMoveType moveType;
     private MaterialDao materialDao;
-    private StockService stockService;
     private boolean confirmed = false;
     private static final Logger log = LoggerFactory.getLogger(StockEditController.class);
 
@@ -50,11 +50,6 @@ public class StockEditController {
         return materialDao;
     }
 
-    private StockService stockService() {
-        if (stockService == null) stockService = new StockService();
-        return stockService;
-    }
-
     @FXML
     private void onConfirm() {
         String qtyText = quantityField.getText().trim();
@@ -63,38 +58,46 @@ public class StockEditController {
             return;
         }
 
+        BigDecimal qty;
         try {
-            double qty = Double.parseDouble(qtyText);
-            if (qty <= 0) {
-                AlertFx.info("Ошибка", "Валидация", "Количество должно быть больше нуля");
-                return;
-            }
-
-            if (moveType == StockController.MaterialMoveType.WRITE_OFF) {
-                if (qty > material.qty()) {
-                    AlertFx.info("Ошибка", "Количество",
-                        "Доступно: " + material.qty() + " " + material.unit());
-                    return;
-                }
-            }
-
-            // Update material quantity directly
-            BigDecimal newPrice = material.price();
-            double newQty = moveType == StockController.MaterialMoveType.INCOME
-                ? material.qty() + qty
-                : material.qty() - qty;
-
-            materialDao().update(material.id(), material.sku(), material.name(),
-                material.unit(), newPrice, newQty);
-
-            log.info("Stock {} material: id={}, qty={}, type={}",
-                moveType == StockController.MaterialMoveType.INCOME ? "increased" : "decreased",
-                material.id(), qty, moveType);
-
-            confirmed = true;
-            close();
+            qty = new BigDecimal(qtyText);
         } catch (NumberFormatException e) {
             AlertFx.info("Ошибка", "Валидация", "Введите корректное число");
+            return;
+        }
+
+        if (qty.compareTo(BigDecimal.ZERO) <= 0) {
+            AlertFx.info("Ошибка", "Валидация", "Количество должно быть больше нуля");
+            return;
+        }
+
+        if (moveType == StockController.MaterialMoveType.WRITE_OFF && qty.compareTo(BigDecimal.valueOf(material.qty())) > 0) {
+            AlertFx.info("Ошибка", "Количество",
+                "Доступно: " + material.qty() + " " + material.unit());
+            return;
+        }
+
+        BigDecimal newQty = moveType == StockController.MaterialMoveType.INCOME
+            ? BigDecimal.valueOf(material.qty()).add(qty)
+            : BigDecimal.valueOf(material.qty()).subtract(qty);
+
+        try (Connection conn = DataSourceProvider.get().getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                materialDao().update(material.id(), material.sku(), material.name(),
+                    material.unit(), material.price(), newQty.doubleValue());
+
+                log.info("Stock {} material: id={}, qty={}, type={}",
+                    moveType == StockController.MaterialMoveType.INCOME ? "increased" : "decreased",
+                    material.id(), qty, moveType);
+
+                conn.commit();
+                confirmed = true;
+                close();
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
         } catch (SQLException e) {
             log.error("Failed to update stock", e);
             AlertFx.error("Ошибка", "Обновление", e.getMessage());
@@ -107,8 +110,10 @@ public class StockEditController {
     }
 
     private void close() {
-        Stage stage = (Stage) quantityField.getScene().getWindow();
-        stage.close();
+        javafx.application.Platform.runLater(() -> {
+            Stage stage = (Stage) quantityField.getScene().getWindow();
+            stage.close();
+        });
     }
 
     public boolean isConfirmed() {

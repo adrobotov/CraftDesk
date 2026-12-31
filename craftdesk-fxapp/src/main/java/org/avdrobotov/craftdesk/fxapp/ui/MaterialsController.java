@@ -153,8 +153,7 @@ public class MaterialsController {
 
     @FXML
     private void onClose() {
-        Stage stage = (Stage) searchField.getScene().getWindow();
-        stage.close();
+        AlertFx.closeWindow(searchField.getScene());
     }
 
     private void openEditDialog(Material material) {

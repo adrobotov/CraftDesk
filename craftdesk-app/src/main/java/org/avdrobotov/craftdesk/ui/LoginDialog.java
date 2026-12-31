@@ -119,6 +119,8 @@ public class LoginDialog extends JDialog {
                     if (session.isEmpty()) {
                         errorLabel.setText("Неверный логин или пароль");
                         loginButton.setEnabled(true);
+                        passwordField.setText("");
+                        passwordField.requestFocus();
                         return;
                     }
                     openOrders(session.get());

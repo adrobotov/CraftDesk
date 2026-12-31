@@ -136,8 +136,7 @@ public class StockReportController {
 
     @FXML
     private void onClose() {
-        Stage stage = (Stage) totalValueLabel.getScene().getWindow();
-        stage.close();
+        AlertFx.closeWindow(totalValueLabel.getScene());
     }
 
     /**

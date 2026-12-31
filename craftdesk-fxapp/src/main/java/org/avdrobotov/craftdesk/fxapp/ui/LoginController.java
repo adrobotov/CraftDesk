@@ -74,10 +74,12 @@ public class LoginController {
             Scene scene = new Scene(root);
             scene.getStylesheets().add(getClass().getResource("/css/app.css").toExternalForm());
 
-            Stage stage = (Stage) loginButton.getScene().getWindow();
-            stage.setTitle("CraftDesk — Заказы");
-            stage.setScene(scene);
-            stage.show();
+            javafx.application.Platform.runLater(() -> {
+                Stage stage = (Stage) loginButton.getScene().getWindow();
+                stage.setTitle("CraftDesk — Заказы");
+                stage.setScene(scene);
+                stage.show();
+            });
         } catch (IOException e) {
             log.error("Failed to load orders.fxml", e);
             String msg = e.getMessage();

@@ -213,8 +213,7 @@ public class OrdersController {
 
     @FXML
     private void onExit() {
-        Stage stage = (Stage) ordersTable.getScene().getWindow();
-        stage.close();
+        AlertFx.closeWindow(ordersTable.getScene());
     }
 
     @FXML

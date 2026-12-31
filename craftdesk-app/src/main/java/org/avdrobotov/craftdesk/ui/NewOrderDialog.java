@@ -254,6 +254,11 @@ public class NewOrderDialog extends JDialog {
             return;
         }
 
+        if (lines.isEmpty()) {
+            Ui.info(this, "Добавьте хотя бы один материал");
+            return;
+        }
+
         LocalDate deadline = noDeadlineCheck.isSelected() ? null : toLocalDate(deadlineSpinner.getValue());
         String note = noteField.getText().trim();
         List<MaterialLine> snapshot = List.copyOf(lines);

@@ -206,8 +206,7 @@ public class NewOrderController {
                 conn.commit();
                 AlertFx.info("Успех", "Заказ", "Заказ #" + created.orderNo() + " создан");
 
-                Stage stage = (Stage) totalLabel.getScene().getWindow();
-                stage.close();
+                AlertFx.closeWindow(totalLabel.getScene());
 
             } catch (Exception e) {
                 // Rollback on any error
@@ -223,8 +222,7 @@ public class NewOrderController {
 
     @FXML
     private void onCancel() {
-        Stage stage = (Stage) totalLabel.getScene().getWindow();
-        stage.close();
+        AlertFx.closeWindow(totalLabel.getScene());
     }
 
     private void updateTotal() {

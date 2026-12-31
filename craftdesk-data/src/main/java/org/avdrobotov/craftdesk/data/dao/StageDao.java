@@ -60,6 +60,9 @@ public class StageDao {
      * Обновить статус стадии.
      */
     public void updateStatus(int stageId, String status) throws SQLException {
+        if (stageId <= 0) {
+            throw new SQLException("ID стадии должен быть положительным");
+        }
         if (status == null || status.isBlank()) {
             throw new SQLException("Статус стадии не может быть пустым");
         }
@@ -90,6 +93,78 @@ public class StageDao {
                 }
             }
         }
+    }
+
+    /**
+     * Найти стадию по ID.
+     */
+    public OrderStage findById(int stageId) throws SQLException {
+        String sql = "SELECT ID, ORDER_ID, NAME, POSITION_, STATUS, STARTED_AT, FINISHED_AT " +
+                     "FROM ORDER_STAGE WHERE ID = ?";
+        try (var conn = ds.getConnection();
+             var stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, stageId);
+            try (var rs = stmt.executeQuery()) {
+                return rs.next() ? mapStage(rs) : null;
+            }
+        }
+    }
+
+    /**
+     * Обновить стадию (name, position).
+     */
+    public void update(int stageId, String name, int position) throws SQLException {
+        if (stageId <= 0) {
+            throw new SQLException("ID стадии должен быть положительным");
+        }
+        if (name == null || name.isBlank()) {
+            throw new SQLException("Название стадии не может быть пустым");
+        }
+        String sql = "UPDATE ORDER_STAGE SET NAME = ?, POSITION_ = ? WHERE ID = ?";
+        try (var conn = ds.getConnection();
+             var stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, name);
+            stmt.setInt(2, position);
+            stmt.setInt(3, stageId);
+            stmt.executeUpdate();
+        }
+    }
+
+    /**
+     * Удалить стадию.
+     */
+    public void delete(int stageId) throws SQLException {
+        if (stageId <= 0) {
+            throw new SQLException("ID стадии должен быть положительным");
+        }
+        String sql = "DELETE FROM ORDER_STAGE WHERE ID = ?";
+        try (var conn = ds.getConnection();
+             var stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, stageId);
+            int rows = stmt.executeUpdate();
+            if (rows == 0) {
+                throw new SQLException("Стадия с ID " + stageId + " не найдена");
+            }
+        }
+    }
+
+    /**
+     * Найти стадии по статусу.
+     */
+    public List<OrderStage> findByStatus(String status) throws SQLException {
+        String sql = "SELECT ID, ORDER_ID, NAME, POSITION_, STATUS, STARTED_AT, FINISHED_AT " +
+                     "FROM ORDER_STAGE WHERE STATUS = ? ORDER BY POSITION_";
+        List<OrderStage> result = new ArrayList<>();
+        try (var conn = ds.getConnection();
+             var stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, status);
+            try (var rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    result.add(mapStage(rs));
+                }
+            }
+        }
+        return result;
     }
 
     private OrderStage mapStage(ResultSet rs) throws SQLException {

@@ -81,8 +81,7 @@ public class ClientEditController {
     }
 
     private void close() {
-        Stage stage = (Stage) nameField.getScene().getWindow();
-        stage.close();
+        AlertFx.closeWindow(nameField.getScene());
     }
 
     public boolean isSaved() {

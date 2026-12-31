@@ -156,6 +156,10 @@ public class OrderStagesController {
     }
 
     private void onStart(StageRow row) {
+        if (!"WAITING".equals(row.getStatus())) {
+            AlertFx.info("Ошибка", "Стадия", "Можно начать только стадию со статусом WAITING");
+            return;
+        }
         try {
             stageDao().updateStatus(row.getId(), "ACTIVE");
             loadStages();
@@ -167,6 +171,10 @@ public class OrderStagesController {
     }
 
     private void onDone(StageRow row) {
+        if (!"ACTIVE".equals(row.getStatus())) {
+            AlertFx.info("Ошибка", "Стадия", "Можно завершить только стадию со статусом ACTIVE");
+            return;
+        }
         try {
             stageDao().updateStatus(row.getId(), "DONE");
             loadStages();
@@ -179,8 +187,10 @@ public class OrderStagesController {
 
     @FXML
     private void onClose() {
-        Stage stage = (Stage) orderNoLabel.getScene().getWindow();
-        stage.close();
+        javafx.application.Platform.runLater(() -> {
+            Stage stage = (Stage) orderNoLabel.getScene().getWindow();
+            stage.close();
+        });
     }
 
     /**

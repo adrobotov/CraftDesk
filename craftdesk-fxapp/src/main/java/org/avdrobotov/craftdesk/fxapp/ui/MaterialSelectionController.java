@@ -134,15 +134,13 @@ public class MaterialSelectionController {
             return;
         }
 
-        Stage stage = (Stage) searchField.getScene().getWindow();
-        stage.close();
+        AlertFx.closeWindow(searchField.getScene());
     }
 
     @FXML
     private void onCancel() {
         requestedQuantity = 0;
-        Stage stage = (Stage) searchField.getScene().getWindow();
-        stage.close();
+        AlertFx.closeWindow(searchField.getScene());
     }
 
     /**

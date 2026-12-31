@@ -122,8 +122,7 @@ public class StockHistoryController {
 
     @FXML
     private void onClose() {
-        Stage stage = (Stage) searchField.getScene().getWindow();
-        stage.close();
+        AlertFx.closeWindow(searchField.getScene());
     }
 
     /**

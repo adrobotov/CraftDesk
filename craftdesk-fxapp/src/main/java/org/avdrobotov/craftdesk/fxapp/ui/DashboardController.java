@@ -149,8 +149,7 @@ public class DashboardController {
 
     @FXML
     private void onClose() {
-        Stage stage = (Stage) totalOrdersLabel.getScene().getWindow();
-        stage.close();
+        AlertFx.closeWindow(totalOrdersLabel.getScene());
     }
 
     /**

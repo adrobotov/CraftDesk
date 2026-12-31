@@ -25,7 +25,7 @@ public class StockService {
      * @param employeeId ID сотрудника
      * @throws BusinessException если материала не хватает или превышено число попыток
      */
-    public void reserve(int orderId, int materialId, BigDecimal qty, int employeeId) throws SQLException, BusinessException {
+    public void reserve(int orderId, int materialId, BigDecimal qty, int employeeId) throws SQLException, BusinessException, InterruptedException {
         for (int attempt = 0; attempt < MAX_RETRIES; attempt++) {
             try {
                 doReserve(orderId, materialId, qty, employeeId);
@@ -41,14 +41,13 @@ public class StockService {
                 throw e;
             }
         }
-        throw new SQLException("Не удалось зарезервировать материал после " + MAX_RETRIES + " попыток");
     }
 
     /**
      * Резервировать материал в рамках переданной транзакции.
      */
     public void reserveInTransaction(Connection conn, int orderId, int materialId,
-                                      BigDecimal qty, int employeeId) throws SQLException, BusinessException {
+                                       BigDecimal qty, int employeeId) throws SQLException, BusinessException, InterruptedException {
         for (int attempt = 0; attempt < MAX_RETRIES; attempt++) {
             try {
                 doReserveInTransaction(conn, orderId, materialId, qty, employeeId);
@@ -64,7 +63,6 @@ public class StockService {
                 throw e;
             }
         }
-        throw new SQLException("Не удалось зарезервировать материал после " + MAX_RETRIES + " попыток");
     }
 
     /**
@@ -128,11 +126,7 @@ public class StockService {
         }
     }
 
-    private static void sleep(long ms) {
-        try {
-            Thread.sleep(ms);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
+    private static void sleep(long ms) throws InterruptedException {
+        Thread.sleep(ms);
     }
 }

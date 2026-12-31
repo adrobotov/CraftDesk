@@ -113,8 +113,7 @@ public class StockController {
 
     @FXML
     private void onClose() {
-        Stage stage = (Stage) searchField.getScene().getWindow();
-        stage.close();
+        AlertFx.closeWindow(searchField.getScene());
     }
 
     private void openStockDialog(MaterialMoveType type) {

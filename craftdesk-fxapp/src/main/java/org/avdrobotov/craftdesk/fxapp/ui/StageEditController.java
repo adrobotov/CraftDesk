@@ -69,8 +69,7 @@ public class StageEditController {
     }
 
     private void close() {
-        Stage stage = (Stage) nameField.getScene().getWindow();
-        stage.close();
+        AlertFx.closeWindow(nameField.getScene());
     }
 
     public boolean isSaved() {

@@ -153,6 +153,10 @@ public class OrderDetailController {
 
     @FXML
     private void onStartWork() {
+        if (!"NEW".equals(order.status())) {
+            AlertFx.info("Ошибка", "Статус", "Можно начать работу только из статуса NEW");
+            return;
+        }
         try {
             orderService().updateStatus(order.id(), "IN_PROGRESS");
             statusLabel.setText("IN_PROGRESS");
@@ -165,6 +169,10 @@ public class OrderDetailController {
 
     @FXML
     private void onMarkReady() {
+        if (!"IN_PROGRESS".equals(order.status())) {
+            AlertFx.info("Ошибка", "Статус", "Можно отметить готовым только из статуса 'В работе'");
+            return;
+        }
         try {
             orderService().updateStatus(order.id(), "READY");
             statusLabel.setText("READY");
@@ -177,6 +185,10 @@ public class OrderDetailController {
 
     @FXML
     private void onMarkDone() {
+        if (!"READY".equals(order.status())) {
+            AlertFx.info("Ошибка", "Статус", "Можно выполнить только из статуса 'Готов'");
+            return;
+        }
         try {
             orderService().updateStatus(order.id(), "DONE");
             statusLabel.setText("DONE");
@@ -211,8 +223,10 @@ public class OrderDetailController {
 
     @FXML
     private void onClose() {
-        Stage stage = (Stage) orderNoLabel.getScene().getWindow();
-        stage.close();
+        javafx.application.Platform.runLater(() -> {
+            Stage stage = (Stage) orderNoLabel.getScene().getWindow();
+            stage.close();
+        });
     }
 
     private OrderService orderService() {

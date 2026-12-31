@@ -160,8 +160,7 @@ public class OrderReportController {
 
     @FXML
     private void onClose() {
-        Stage stage = (Stage) countLabel.getScene().getWindow();
-        stage.close();
+        AlertFx.closeWindow(countLabel.getScene());
     }
 
     /**
