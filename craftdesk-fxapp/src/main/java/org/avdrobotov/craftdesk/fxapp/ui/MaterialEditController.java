@@ -3,6 +3,7 @@ package org.avdrobotov.craftdesk.fxapp.ui;
 import org.avdrobotov.craftdesk.data.dao.MaterialDao;
 import org.avdrobotov.craftdesk.data.model.Material;
 import org.avdrobotov.craftdesk.fxapp.util.AlertFx;
+import org.avdrobotov.craftdesk.logic.material.MaterialListService;
 import javafx.fxml.FXML;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
@@ -36,6 +37,24 @@ public class MaterialEditController {
             unitField.setText(material.unit());
             priceField.setText(material.price().toPlainString());
             qtyField.setText(String.valueOf(material.qty()));
+        }
+    }
+
+    public void initMaterialDTO(MaterialListService.MaterialListItem material) {
+        if (material != null) {
+            // For DTO, we need to fetch the full Material from DAO
+            try {
+                this.material = materialDao().findById(material.id());
+                if (this.material != null) {
+                    skuField.setText(this.material.sku());
+                    nameField.setText(this.material.name());
+                    unitField.setText(this.material.unit());
+                    priceField.setText(this.material.price().toPlainString());
+                    qtyField.setText(String.valueOf(this.material.qty()));
+                }
+            } catch (SQLException e) {
+                log.error("Failed to load material for editing", e);
+            }
         }
     }
 

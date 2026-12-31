@@ -1,10 +1,9 @@
 package org.avdrobotov.craftdesk.fxapp.ui;
 
-import org.avdrobotov.craftdesk.data.config.DataSourceProvider;
 import org.avdrobotov.craftdesk.fxapp.util.AlertFx;
+import org.avdrobotov.craftdesk.logic.stock.StockHistoryService;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -15,56 +14,24 @@ import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.sql.*;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
-
 /**
- * Контроллер просмотра истории движений склада.
+ * Контроллер истории складских движений.
  */
 public class StockHistoryController {
 
-    @FXML private TableView<StockMoveRow> historyTable;
-    @FXML private TableColumn<StockMoveRow, String> colTimestamp;
-    @FXML private TableColumn<StockMoveRow, String> colMaterial;
-    @FXML private TableColumn<StockMoveRow, String> colQty;
-    @FXML private TableColumn<StockMoveRow, String> colMoveType;
-    @FXML private TableColumn<StockMoveRow, String> colOrderId;
-    @FXML private TableColumn<StockMoveRow, String> colEmployee;
+    @FXML private TableView<StockHistoryService.StockMoveRow> historyTable;
+    @FXML private TableColumn<StockHistoryService.StockMoveRow, String> colTimestamp;
+    @FXML private TableColumn<StockHistoryService.StockMoveRow, String> colMaterial;
+    @FXML private TableColumn<StockHistoryService.StockMoveRow, String> colQty;
+    @FXML private TableColumn<StockHistoryService.StockMoveRow, String> colMoveType;
+    @FXML private TableColumn<StockHistoryService.StockMoveRow, String> colOrderId;
+    @FXML private TableColumn<StockHistoryService.StockMoveRow, String> colEmployee;
     @FXML private TextField searchField;
-    @FXML private Label countLabel;
 
-    private final ObservableList<StockMoveRow> allMoves = FXCollections.observableArrayList();
-    private final FilteredList<StockMoveRow> filteredMoves = new FilteredList<>(allMoves, p -> true);
+    private final ObservableList<StockHistoryService.StockMoveRow> allRows = FXCollections.observableArrayList();
+    private final ObservableList<StockHistoryService.StockMoveRow> filteredRows = FXCollections.observableArrayList();
     private static final Logger log = LoggerFactory.getLogger(StockHistoryController.class);
-    private static final DateTimeFormatter DT_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss");
-
-    public static class StockMoveRow {
-        private final String timestamp;
-        private final String material;
-        private final String qty;
-        private final String moveType;
-        private final String orderId;
-        private final String employee;
-
-        public StockMoveRow(ResultSet rs) throws SQLException {
-            this.timestamp = rs.getTimestamp("MOVED_AT") != null
-                ? rs.getTimestamp("MOVED_AT").toLocalDateTime().format(DT_FMT) : "";
-            this.material = rs.getString("M_NAME");
-            this.qty = rs.getBigDecimal("QTY") != null ? rs.getBigDecimal("QTY").toPlainString() : "0";
-            this.moveType = rs.getString("MOVE_TYPE");
-            this.orderId = rs.getObject("ORDER_ID", Integer.class) != null
-                ? "#" + rs.getInt("ORDER_ID") : "—";
-            this.employee = rs.getString("E_NAME");
-        }
-
-        public String getTimestamp() { return timestamp; }
-        public String getMaterial() { return material; }
-        public String getQty() { return qty; }
-        public String getMoveType() { return moveType; }
-        public String getOrderId() { return orderId; }
-        public String getEmployee() { return employee; }
-    }
+    private StockHistoryService stockHistoryService;
 
     @FXML
     public void initialize() {
@@ -75,49 +42,43 @@ public class StockHistoryController {
         colOrderId.setCellValueFactory(new PropertyValueFactory<>("orderId"));
         colEmployee.setCellValueFactory(new PropertyValueFactory<>("employee"));
 
-        historyTable.setItems(filteredMoves);
-        loadStockHistory();
-
-        searchField.textProperty().addListener((obs, oldVal, newVal) -> {
-            filteredMoves.setPredicate(row -> {
-                if (newVal == null || newVal.isEmpty()) return true;
-                String lower = newVal.toLowerCase();
-                return row.getMaterial().toLowerCase().contains(lower)
-                    || row.getOrderId().toLowerCase().contains(lower)
-                    || row.getEmployee().toLowerCase().contains(lower);
-            });
-        });
+        historyTable.setItems(filteredRows);
+        loadHistory();
+        setupSearch();
     }
 
-    private void loadStockHistory() {
-        String sql = """
-            SELECT sm.MOVED_AT, m.NAME AS M_NAME, sm.QTY, sm.MOVE_TYPE,
-                   sm.ORDER_ID, e.FULL_NAME AS E_NAME
-            FROM STOCK_MOVE sm
-            JOIN MATERIAL m ON sm.MATERIAL_ID = m.ID
-            LEFT JOIN EMPLOYEE e ON sm.EMPLOYEE_ID = e.ID
-            ORDER BY sm.MOVED_AT DESC
-            """;
+    private void setupSearch() {
+        searchField.textProperty().addListener((obs, oldVal, newVal) -> filterHistory(newVal));
+    }
 
-        try (var conn = DataSourceProvider.get().getConnection();
-             var stmt = conn.prepareStatement(sql);
-             var rs = stmt.executeQuery()) {
-
-            allMoves.clear();
-            while (rs.next()) {
-                allMoves.add(new StockMoveRow(rs));
-            }
-            countLabel.setText("Записей: " + allMoves.size());
-            log.info("Loaded {} stock move entries", allMoves.size());
-        } catch (SQLException e) {
-            log.error("Failed to load stock history", e);
-            AlertFx.error("Ошибка", "История склада", e.getMessage());
+    private void filterHistory(String query) {
+        try {
+            var filtered = stockHistoryService().filterByQuery(allRows, query);
+            filteredRows.setAll(filtered);
+        } catch (Exception e) {
+            log.error("Failed to filter history", e);
         }
+    }
+
+    private void loadHistory() {
+        try {
+            allRows.setAll(stockHistoryService().loadHistory());
+            filterHistory(searchField.getText());
+            log.info("Stock history loaded: {} items", allRows.size());
+        } catch (Exception e) {
+            log.error("Failed to load stock history", e);
+            AlertFx.error("Ошибка", "История", e.getMessage());
+        }
+    }
+
+    private StockHistoryService stockHistoryService() {
+        if (stockHistoryService == null) stockHistoryService = new StockHistoryService();
+        return stockHistoryService;
     }
 
     @FXML
     private void onRefresh() {
-        loadStockHistory();
+        loadHistory();
     }
 
     @FXML
@@ -126,7 +87,7 @@ public class StockHistoryController {
     }
 
     /**
-     * Открыть экран истории склада.
+     * Открыть экран истории складских движений.
      */
     public static void openScreen(Stage ownerStage) {
         try {
@@ -138,13 +99,13 @@ public class StockHistoryController {
 
             Stage stage = new Stage();
             stage.initOwner(ownerStage);
-            stage.setTitle("CraftDesk — История склада");
+            stage.setTitle("CraftDesk — История складских движений");
             stage.setScene(scene);
             stage.setMinWidth(800);
-            stage.setMinHeight(400);
+            stage.setMinHeight(500);
             stage.show();
         } catch (Exception e) {
-            log.error("Failed to open stock history screen", e);
+            log.error("Failed to open stock history", e);
             AlertFx.error("Ошибка", "История", "Не удалось открыть: " + e.getMessage());
         }
     }

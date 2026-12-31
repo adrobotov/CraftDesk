@@ -1,11 +1,9 @@
 package org.avdrobotov.craftdesk.fxapp.ui;
 
-import org.avdrobotov.craftdesk.data.dao.MaterialDao;
-import org.avdrobotov.craftdesk.data.model.Material;
 import org.avdrobotov.craftdesk.fxapp.util.AlertFx;
+import org.avdrobotov.craftdesk.logic.material.MaterialListService;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -17,52 +15,23 @@ import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.math.BigDecimal;
-import java.sql.SQLException;
-import java.util.List;
-
 /**
- * Контроллер экрана управления материалами.
+ * Контроллер списка материалов.
  */
 public class MaterialsController {
 
-    @FXML private TableView<MaterialRow> materialsTable;
-    @FXML private TableColumn<MaterialRow, String> colSku;
-    @FXML private TableColumn<MaterialRow, String> colName;
-    @FXML private TableColumn<MaterialRow, String> colUnit;
-    @FXML private TableColumn<MaterialRow, String> colPrice;
-    @FXML private TableColumn<MaterialRow, String> colQty;
+    @FXML private TableView<MaterialListService.MaterialListItem> materialsTable;
+    @FXML private TableColumn<MaterialListService.MaterialListItem, String> colSku;
+    @FXML private TableColumn<MaterialListService.MaterialListItem, String> colName;
+    @FXML private TableColumn<MaterialListService.MaterialListItem, String> colUnit;
+    @FXML private TableColumn<MaterialListService.MaterialListItem, String> colPrice;
+    @FXML private TableColumn<MaterialListService.MaterialListItem, String> colQty;
     @FXML private TextField searchField;
 
-    private final ObservableList<MaterialRow> allMaterials = FXCollections.observableArrayList();
-    private final FilteredList<MaterialRow> filteredMaterials = new FilteredList<>(allMaterials, p -> true);
-    private MaterialDao materialDao;
+    private final ObservableList<MaterialListService.MaterialListItem> allMaterials = FXCollections.observableArrayList();
+    private final ObservableList<MaterialListService.MaterialListItem> filteredMaterials = FXCollections.observableArrayList();
     private static final Logger log = LoggerFactory.getLogger(MaterialsController.class);
-
-    public static class MaterialRow {
-        private final int id;
-        private final String sku;
-        private final String name;
-        private final String unit;
-        private final String price;
-        private final String qty;
-
-        public MaterialRow(Material material) {
-            this.id = material.id();
-            this.sku = material.sku();
-            this.name = material.name();
-            this.unit = material.unit();
-            this.price = material.price().toPlainString();
-            this.qty = String.valueOf(material.qty());
-        }
-
-        public int getId() { return id; }
-        public String getSku() { return sku; }
-        public String getName() { return name; }
-        public String getUnit() { return unit; }
-        public String getPrice() { return price; }
-        public String getQty() { return qty; }
-    }
+    private MaterialListService materialListService;
 
     @FXML
     public void initialize() {
@@ -74,31 +43,36 @@ public class MaterialsController {
 
         materialsTable.setItems(filteredMaterials);
         loadMaterials();
-
-        searchField.textProperty().addListener((obs, oldVal, newVal) -> {
-            filteredMaterials.setPredicate(row -> {
-                if (newVal == null || newVal.isEmpty()) return true;
-                String lower = newVal.toLowerCase();
-                return row.getName().toLowerCase().contains(lower)
-                    || row.getSku().toLowerCase().contains(lower);
-            });
-        });
+        setupSearch();
     }
 
-    private MaterialDao materialDao() {
-        if (materialDao == null) materialDao = new MaterialDao();
-        return materialDao;
+    private void setupSearch() {
+        searchField.textProperty().addListener((obs, oldVal, newVal) -> filterMaterials(newVal));
+    }
+
+    private void filterMaterials(String query) {
+        try {
+            var filtered = materialListService().filterByQuery(allMaterials, query);
+            filteredMaterials.setAll(filtered);
+        } catch (Exception e) {
+            log.error("Failed to filter materials", e);
+        }
     }
 
     private void loadMaterials() {
         try {
-            List<Material> materials = materialDao().findAll();
-            allMaterials.clear();
-            allMaterials.addAll(materials.stream().map(MaterialRow::new).toList());
-        } catch (SQLException e) {
+            allMaterials.setAll(materialListService().findAll());
+            filterMaterials(searchField.getText());
+            log.info("Materials loaded: {} items", allMaterials.size());
+        } catch (Exception e) {
             log.error("Failed to load materials", e);
-            AlertFx.error("Ошибка", "Загрузка", e.getMessage());
+            AlertFx.error("Ошибка", "Материалы", e.getMessage());
         }
+    }
+
+    private MaterialListService materialListService() {
+        if (materialListService == null) materialListService = new MaterialListService();
+        return materialListService;
     }
 
     @FXML
@@ -108,42 +82,34 @@ public class MaterialsController {
 
     @FXML
     private void onEdit() {
-        MaterialRow selected = materialsTable.getSelectionModel().getSelectedItem();
-        if (selected == null) {
-            AlertFx.info("Ошибка", "Выбор", "Выберите материал для редактирования");
-            return;
-        }
-        try {
-            Material material = materialDao().findById(selected.getId());
-            if (material != null) {
-                openEditDialog(material);
-            }
-        } catch (SQLException e) {
-            log.error("Failed to load material", e);
-            AlertFx.error("Ошибка", "Загрузка", e.getMessage());
+        MaterialListService.MaterialListItem selected = materialsTable.getSelectionModel().getSelectedItem();
+        if (selected != null) {
+            openEditDialog(selected);
+        } else {
+            AlertFx.info("Выбор материала", "Редактирование", "Выберите материал для редактирования");
         }
     }
 
     @FXML
     private void onDelete() {
-        MaterialRow selected = materialsTable.getSelectionModel().getSelectedItem();
+        MaterialListService.MaterialListItem selected = materialsTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
-            AlertFx.info("Ошибка", "Выбор", "Выберите материал для удаления");
+            AlertFx.info("Выбор материала", "Удаление", "Выберите материал для удаления");
             return;
         }
 
         var alert = new Alert(Alert.AlertType.CONFIRMATION);
         alert.setTitle("Удаление материала");
-        alert.setHeaderText("Удалить материал \"" + selected.getName() + "\"?");
+        alert.setHeaderText("Удалить материал '" + selected.name() + "'?");
         alert.setContentText("Это действие нельзя отменить.");
 
         alert.showAndWait().ifPresent(response -> {
             if (response == ButtonType.OK) {
                 try {
-                    materialDao().delete(selected.getId());
+                    materialListService().delete(selected.id());
                     loadMaterials();
-                    AlertFx.info("Успех", "Удаление", "Материал удалён");
-                } catch (SQLException e) {
+                    log.info("Material deleted: id={}", selected.id());
+                } catch (Exception e) {
                     log.error("Failed to delete material", e);
                     AlertFx.error("Ошибка", "Удаление", e.getMessage());
                 }
@@ -151,21 +117,16 @@ public class MaterialsController {
         });
     }
 
-    @FXML
-    private void onClose() {
-        AlertFx.closeWindow(searchField.getScene());
-    }
-
-    private void openEditDialog(Material material) {
+    private void openEditDialog(MaterialListService.MaterialListItem material) {
         try {
-            FXMLLoader loader = new FXMLLoader(MaterialsController.class.getResource("/view/material_edit.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/view/material_edit.fxml"));
             Parent root = loader.load();
 
             MaterialEditController controller = loader.getController();
-            controller.initMaterial(material);
+            controller.initMaterialDTO(material);
 
             Scene scene = new Scene(root);
-            scene.getStylesheets().add(MaterialsController.class.getResource("/css/app.css").toExternalForm());
+            scene.getStylesheets().add(getClass().getResource("/css/app.css").toExternalForm());
 
             Stage stage = new Stage();
             stage.initModality(Modality.WINDOW_MODAL);
@@ -180,6 +141,16 @@ public class MaterialsController {
             log.error("Failed to open material edit dialog", e);
             AlertFx.error("Ошибка", "Диалог", "Не удалось открыть: " + e.getMessage());
         }
+    }
+
+    @FXML
+    private void onRefresh() {
+        loadMaterials();
+    }
+
+    @FXML
+    private void onClose() {
+        AlertFx.closeWindow(searchField.getScene());
     }
 
     /**
@@ -202,7 +173,7 @@ public class MaterialsController {
             stage.show();
         } catch (Exception e) {
             log.error("Failed to open materials screen", e);
-            AlertFx.error("Ошибка", "Экран", "Не удалось открыть: " + e.getMessage());
+            AlertFx.error("Ошибка", "Материалы", "Не удалось открыть: " + e.getMessage());
         }
     }
 }

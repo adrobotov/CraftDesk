@@ -3,6 +3,7 @@ package org.avdrobotov.craftdesk.fxapp.ui;
 import org.avdrobotov.craftdesk.data.dao.ClientDao;
 import org.avdrobotov.craftdesk.data.model.Client;
 import org.avdrobotov.craftdesk.fxapp.util.AlertFx;
+import org.avdrobotov.craftdesk.logic.client.ClientListService;
 import javafx.fxml.FXML;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
@@ -33,6 +34,23 @@ public class ClientEditController {
             phoneField.setText(client.phone() != null ? client.phone() : "");
             emailField.setText(client.email() != null ? client.email() : "");
             noteField.setText(client.note() != null ? client.note() : "");
+        }
+    }
+
+    public void initClientDTO(ClientListService.ClientListItem client) {
+        if (client != null) {
+            // For DTO, we need to fetch the full Client from DAO
+            try {
+                this.client = clientDao().findById(client.id());
+                if (this.client != null) {
+                    nameField.setText(this.client.name());
+                    phoneField.setText(this.client.phone() != null ? this.client.phone() : "");
+                    emailField.setText(this.client.email() != null ? this.client.email() : "");
+                    noteField.setText(this.client.note() != null ? this.client.note() : "");
+                }
+            } catch (SQLException e) {
+                log.error("Failed to load client for editing", e);
+            }
         }
     }
 
