@@ -7,7 +7,6 @@ import java.math.BigDecimal;
 import java.sql.*;
 import javax.sql.DataSource;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,16 +17,15 @@ import java.util.List;
 public class OrderDao {
 
     private final DataSource ds = DataSourceProvider.get();
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(OrderDao.class);
 
     public record CreatedOrder(int id, int orderNo) {}
 
     /**
      * Создать заказ через хранимую процедуру.
-     * CREATE_ORDER возвращает результат-сет (RETURNS ORDER_ID, ORDER_NO),
-     * поэтому читаем значения из ResultSet, а не из параметров вызова.
      */
     public CreatedOrder createOrder(int clientId, Integer managerId,
-                                      LocalDate deadline, String note) throws SQLException {
+                                       LocalDate deadline, String note) throws SQLException {
         try (var conn = ds.getConnection();
              var cs = conn.prepareCall("{call CREATE_ORDER(?, ?, ?, ?)}")) {
 
@@ -40,7 +38,9 @@ public class OrderDao {
 
             try (var rs = cs.executeQuery()) {
                 if (rs.next()) {
-                    return new CreatedOrder(rs.getInt("ORDER_ID"), rs.getInt("ORDER_NO"));
+                    var created = new CreatedOrder(rs.getInt("ORDER_ID"), rs.getInt("ORDER_NO"));
+                    log.info("Created order: id={}, orderNo={}, clientId={}", created.id(), created.orderNo(), clientId);
+                    return created;
                 }
             }
         }
@@ -51,7 +51,7 @@ public class OrderDao {
      * Создать заказ в рамках переданной транзакции.
      */
     public CreatedOrder createOrderInTransaction(Connection conn, int clientId, Integer managerId,
-                                                  LocalDate deadline, String note) throws SQLException {
+                                                   LocalDate deadline, String note) throws SQLException {
         try (var cs = conn.prepareCall("{call CREATE_ORDER(?, ?, ?, ?)}")) {
 
             cs.setInt(1, clientId);
@@ -63,7 +63,9 @@ public class OrderDao {
 
             try (var rs = cs.executeQuery()) {
                 if (rs.next()) {
-                    return new CreatedOrder(rs.getInt("ORDER_ID"), rs.getInt("ORDER_NO"));
+                    var created = new CreatedOrder(rs.getInt("ORDER_ID"), rs.getInt("ORDER_NO"));
+                    log.info("Created order in transaction: id={}, orderNo={}, clientId={}", created.id(), created.orderNo(), clientId);
+                    return created;
                 }
             }
         }
@@ -88,7 +90,9 @@ public class OrderDao {
              var stmt = conn.prepareStatement(sql);
              var rs = stmt.executeQuery()) {
 
-            return mapOrders(rs);
+            List<Order> orders = mapOrders(rs);
+            log.debug("findAll: {} orders", orders.size());
+            return orders;
         }
     }
 
@@ -111,7 +115,9 @@ public class OrderDao {
              var stmt = conn.prepareStatement(sql);
              var rs = stmt.executeQuery()) {
 
-            return mapOrders(rs);
+            List<Order> orders = mapOrders(rs);
+            log.debug("findOpen: {} open orders", orders.size());
+            return orders;
         }
     }
 
@@ -134,7 +140,9 @@ public class OrderDao {
 
             stmt.setInt(1, id);
             List<Order> result = mapOrders(stmt.executeQuery());
-            return result.isEmpty() ? null : result.get(0);
+            Order order = result.isEmpty() ? null : result.get(0);
+            log.debug("findById({}): {}", id, order != null ? order.orderNo() : "not found");
+            return order;
         }
     }
 
@@ -151,6 +159,7 @@ public class OrderDao {
             stmt.setInt(2, orderId);
             stmt.executeUpdate();
         }
+        log.info("Updated order status: id={}, status={}", orderId, status);
     }
 
     /**
@@ -166,12 +175,13 @@ public class OrderDao {
             stmt.setInt(2, orderId);
             stmt.executeUpdate();
         }
+        log.debug("Updated order note: id={}", orderId);
     }
 
     /**
      * Данные материалов заказа.
      */
-    public record MaterialCost(String matName, String matSku, String matQty, String matPrice, java.math.BigDecimal lineSum) {}
+    public record MaterialCost(String matName, String matSku, String matQty, String matPrice, BigDecimal lineSum) {}
 
     /**
      * Получить материалы заказа через COST_OF_ORDER.
@@ -196,6 +206,7 @@ public class OrderDao {
                 }
             }
         }
+        log.debug("getMaterialCosts({}): {} items", orderId, result.size());
         return result;
     }
 
@@ -211,10 +222,13 @@ public class OrderDao {
             cs.setInt(1, orderId);
             try (var rs = cs.executeQuery()) {
                 if (rs.next()) {
-                    return rs.getBigDecimal("TOTAL");
+                    BigDecimal total = rs.getBigDecimal("TOTAL");
+                    log.debug("getOrderCost({}): {}", orderId, total);
+                    return total;
                 }
             }
         }
+        log.debug("getOrderCost({}): no cost found", orderId);
         return BigDecimal.ZERO;
     }
 

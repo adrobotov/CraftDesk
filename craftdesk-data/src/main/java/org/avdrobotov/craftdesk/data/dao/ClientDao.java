@@ -15,6 +15,7 @@ import java.util.List;
 public class ClientDao {
 
     private final DataSource ds = DataSourceProvider.get();
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ClientDao.class);
 
     /**
      * Получить всех клиентов.
@@ -31,6 +32,7 @@ public class ClientDao {
                 result.add(mapClient(rs));
             }
         }
+        log.debug("Found {} clients", result.size());
         return result;
     }
 
@@ -45,7 +47,9 @@ public class ClientDao {
 
             stmt.setInt(1, id);
             try (var rs = stmt.executeQuery()) {
-                return rs.next() ? mapClient(rs) : null;
+                Client client = rs.next() ? mapClient(rs) : null;
+                log.debug("findById({}): {}", id, client != null ? client.name() : "not found");
+                return client;
             }
         }
     }
@@ -66,7 +70,11 @@ public class ClientDao {
             stmt.executeUpdate();
 
             try (var rs = stmt.getGeneratedKeys()) {
-                if (rs.next()) return rs.getInt(1);
+                if (rs.next()) {
+                    int id = rs.getInt(1);
+                    log.info("Created client: id={}, name={}", id, name);
+                    return id;
+                }
             }
         }
         throw new SQLException("Не удалось создать клиента");
@@ -88,6 +96,7 @@ public class ClientDao {
             stmt.setInt(5, id);
             stmt.executeUpdate();
         }
+        log.debug("Updated client: id={}, name={}", id, name);
     }
 
     /**
@@ -102,6 +111,7 @@ public class ClientDao {
             stmt.setInt(1, id);
             stmt.executeUpdate();
         }
+        log.info("Deleted client: id={}", id);
     }
 
     private Client mapClient(ResultSet rs) throws SQLException {

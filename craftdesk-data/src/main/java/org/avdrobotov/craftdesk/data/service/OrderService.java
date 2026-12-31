@@ -13,7 +13,15 @@ import java.util.List;
  */
 public class OrderService {
 
-    private final OrderDao orderDao = new OrderDao();
+    private final OrderDao orderDao;
+
+    public OrderService() {
+        this(new OrderDao());
+    }
+
+    public OrderService(OrderDao orderDao) {
+        this.orderDao = orderDao;
+    }
 
     /**
      * Получить все заказы.
@@ -40,7 +48,7 @@ public class OrderService {
      * Создать новый заказ (авто-транзакция).
      */
     public OrderDao.CreatedOrder createOrder(int clientId, Integer managerId,
-                                              LocalDate deadline, String note) throws SQLException {
+                                               LocalDate deadline, String note) throws SQLException {
         return orderDao.createOrder(clientId, managerId, deadline, note);
     }
 
@@ -48,7 +56,7 @@ public class OrderService {
      * Создать заказ в рамках переданной транзакции.
      */
     public OrderDao.CreatedOrder createOrderInTransaction(Connection conn, int clientId, Integer managerId,
-                                                           LocalDate deadline, String note) throws SQLException {
+                                                            LocalDate deadline, String note) throws SQLException {
         return orderDao.createOrderInTransaction(conn, clientId, managerId, deadline, note);
     }
 

@@ -15,6 +15,7 @@ import java.util.List;
 public class MaterialDao {
 
     private final DataSource ds = DataSourceProvider.get();
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(MaterialDao.class);
 
     /**
      * Получить все материалы.
@@ -31,6 +32,7 @@ public class MaterialDao {
                 result.add(mapMaterial(rs));
             }
         }
+        log.debug("Found {} materials", result.size());
         return result;
     }
 
@@ -45,7 +47,9 @@ public class MaterialDao {
 
             stmt.setInt(1, id);
             try (var rs = stmt.executeQuery()) {
-                return rs.next() ? mapMaterial(rs) : null;
+                Material material = rs.next() ? mapMaterial(rs) : null;
+                log.debug("findById({}): {}", id, material != null ? material.name() : "not found");
+                return material;
             }
         }
     }
@@ -67,7 +71,11 @@ public class MaterialDao {
             stmt.executeUpdate();
 
             try (var rs = stmt.getGeneratedKeys()) {
-                if (rs.next()) return rs.getInt(1);
+                if (rs.next()) {
+                    int id = rs.getInt(1);
+                    log.info("Created material: id={}, sku={}, name={}", id, sku, name);
+                    return id;
+                }
             }
         }
         throw new SQLException("Не удалось создать материал");
@@ -90,6 +98,7 @@ public class MaterialDao {
             stmt.setInt(6, id);
             stmt.executeUpdate();
         }
+        log.debug("Updated material: id={}, name={}, qty={}", id, name, qty);
     }
 
     /**
@@ -104,6 +113,7 @@ public class MaterialDao {
             stmt.setInt(1, id);
             stmt.executeUpdate();
         }
+        log.info("Deleted material: id={}", id);
     }
 
     private Material mapMaterial(ResultSet rs) throws SQLException {
