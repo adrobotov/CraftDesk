@@ -58,12 +58,11 @@ public class DashboardService {
 
     private List<RecentOrderRow> loadRecentOrders(Connection conn) throws SQLException {
         String sql = """
-            SELECT o.ORDER_NO, c.NAME AS CLIENT_NAME, o.STATUS,
+            SELECT FIRST 10 o.ORDER_NO, c.NAME AS CLIENT_NAME, o.STATUS,
                    o.DEADLINE, o.TOTAL
             FROM ORDERS o
             JOIN CLIENT c ON o.CLIENT_ID = c.ID
             ORDER BY o.ORDER_NO DESC
-            LIMIT 10
             """;
 
         List<RecentOrderRow> result = new ArrayList<>();

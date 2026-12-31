@@ -20,4 +20,6 @@ Write-Host ""
 
 # Запуск Swing-клиента
 Write-Host "Запуск Swing-клиента..." -ForegroundColor Yellow
-cmd /c "mvn -f craftdesk-app/pom.xml exec:java -Dexec.mainClass=org.avdrobotov.craftdesk.CraftDeskApp"
+$deps = "craftdesk-app\target\dependency\*"
+$classes = "craftdesk-app\target\classes"
+cmd /c "java -cp ""$deps;$classes"" org.avdrobotov.craftdesk.CraftDeskApp"

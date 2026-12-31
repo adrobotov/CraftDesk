@@ -59,10 +59,9 @@ public class DashboardController {
 
         recentOrdersTable.setItems(recentOrders);
         loadDashboard();
-        setupKeyBindings();
     }
 
-    private void setupKeyBindings() {
+    public void setupKeyBindings() {
         EventHandler<KeyEvent> handler = new EventHandler<KeyEvent>() {
             @Override
             public void handle(KeyEvent e) {
@@ -128,6 +127,7 @@ public class DashboardController {
             stage.setMinWidth(900);
             stage.setMinHeight(500);
             stage.show();
+            ((DashboardController) loader.getController()).setupKeyBindings();
         } catch (Exception e) {
             log.error("Failed to open dashboard", e);
             AlertFx.error("Ошибка", "Дашборд", "Не удалось открыть: " + e.getMessage());

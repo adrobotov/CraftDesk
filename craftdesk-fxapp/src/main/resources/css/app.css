@@ -96,6 +96,10 @@
     -fx-background-color: #e8f0fe;
 }
 
+.table-view .table-cell:selected {
+    -fx-text-fill: #1a1a2e;
+}
+
 /* Toolbar */
 .toolbar {
     -fx-background-color: #ffffff;
