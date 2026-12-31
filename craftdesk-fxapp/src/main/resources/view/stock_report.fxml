@@ -19,6 +19,7 @@
     <HBox spacing="10" alignment="CENTER_LEFT">
         <Label text="Отчёт по складу" styleClass="h1"/>
         <HBox HBox.hgrow="ALWAYS"/>
+        <Button text="Экспорт CSV" onAction="#onExportCsv" styleClass="secondary-btn"/>
         <Button text="Обновить" onAction="#onRefresh" styleClass="primary-btn"/>
     </HBox>
 

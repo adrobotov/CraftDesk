@@ -15,6 +15,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.*;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -156,6 +159,28 @@ public class OrderReportController {
     @FXML
     private void onFilter() {
         loadReport();
+    }
+
+    @FXML
+    private void onExportCsv() {
+        try {
+            Path file = Files.createTempFile("order_report_", ".csv");
+            StringBuilder sb = new StringBuilder();
+            sb.append("OrderNo;Client;Status;Deadline;Total;CreatedAt\n");
+            for (OrderReportRow row : reportRows) {
+                sb.append(row.getOrderNo()).append(';')
+                  .append(row.getClientName()).append(';')
+                  .append(row.getStatus()).append(';')
+                  .append(row.getDeadline()).append(';')
+                  .append(row.getTotal()).append(';')
+                  .append(row.getCreatedAt()).append('\n');
+            }
+            Files.writeString(file, sb.toString());
+            AlertFx.info("Экспорт", "CSV", "Отчёт сохранён в:\n" + file);
+        } catch (IOException e) {
+            log.error("Failed to export CSV", e);
+            AlertFx.error("Ошибка", "Экспорт", "Не удалось сохранить: " + e.getMessage());
+        }
     }
 
     @FXML

@@ -19,6 +19,11 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
+import javafx.scene.input.KeyEvent;
+import javafx.event.EventHandler;
 import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -107,16 +112,23 @@ public class OrdersController {
 
         ordersTable.setItems(orders);
         onRefresh();
+        setupKeyBindings();
+    }
 
-        // Double-click to open order detail
-        ordersTable.setOnMouseClicked(e -> {
-            if (e.getClickCount() == 2) {
-                OrderItem item = ordersTable.getSelectionModel().getSelectedItem();
-                if (item != null) {
-                    openOrderDetail(item.getId());
+    private void setupKeyBindings() {
+        EventHandler<KeyEvent> handler = new EventHandler<KeyEvent>() {
+            @Override
+            public void handle(KeyEvent e) {
+                if (new KeyCodeCombination(KeyCode.N, KeyCombination.SHORTCUT_DOWN).match(e)) {
+                    onNewOrder();
+                    e.consume();
+                } else if (new KeyCodeCombination(KeyCode.R, KeyCombination.SHORTCUT_DOWN).match(e)) {
+                    onRefresh();
+                    e.consume();
                 }
             }
-        });
+        };
+        ordersTable.getScene().getRoot().addEventFilter(KeyEvent.KEY_PRESSED, handler);
     }
 
     @FXML

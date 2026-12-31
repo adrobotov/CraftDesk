@@ -15,7 +15,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.*;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
@@ -132,6 +137,29 @@ public class StockReportController {
     @FXML
     private void onRefresh() {
         loadReport();
+    }
+
+    @FXML
+    private void onExportCsv() {
+        try {
+            Path file = Files.createTempFile("stock_report_", ".csv");
+            StringBuilder sb = new StringBuilder();
+            sb.append("SKU;Name;Unit;Price;Qty;Value;Alert\n");
+            for (StockReportRow row : reportRows) {
+                sb.append(row.getSku()).append(';')
+                  .append(row.getName()).append(';')
+                  .append(row.getUnit()).append(';')
+                  .append(row.getPrice()).append(';')
+                  .append(row.getQty()).append(';')
+                  .append(row.getValue()).append(';')
+                  .append(row.getAlert()).append('\n');
+            }
+            Files.writeString(file, sb.toString());
+            AlertFx.info("Экспорт", "CSV", "Отчёт сохранён в:\n" + file);
+        } catch (IOException e) {
+            log.error("Failed to export CSV", e);
+            AlertFx.error("Ошибка", "Экспорт", "Не удалось сохранить: " + e.getMessage());
+        }
     }
 
     @FXML

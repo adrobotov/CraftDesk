@@ -10,6 +10,11 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
+import javafx.scene.input.KeyEvent;
+import javafx.event.EventHandler;
 import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -78,6 +83,21 @@ public class DashboardController {
         recentOrdersTable.setItems(recentOrders);
         loadKpis();
         loadRecentOrders();
+        setupKeyBindings();
+    }
+
+    private void setupKeyBindings() {
+        EventHandler<KeyEvent> handler = new EventHandler<KeyEvent>() {
+            @Override
+            public void handle(KeyEvent e) {
+                if (new KeyCodeCombination(KeyCode.R, KeyCombination.SHORTCUT_DOWN).match(e)) {
+                    loadKpis();
+                    loadRecentOrders();
+                    e.consume();
+                }
+            }
+        };
+        totalOrdersLabel.getScene().getRoot().addEventFilter(KeyEvent.KEY_PRESSED, handler);
     }
 
     private void loadKpis() {
