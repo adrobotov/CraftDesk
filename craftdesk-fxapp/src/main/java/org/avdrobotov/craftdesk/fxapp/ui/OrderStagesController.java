@@ -3,6 +3,7 @@ package org.avdrobotov.craftdesk.fxapp.ui;
 import org.avdrobotov.craftdesk.data.dao.StageDao;
 import org.avdrobotov.craftdesk.data.model.OrderStage;
 import org.avdrobotov.craftdesk.fxapp.util.AlertFx;
+import org.avdrobotov.craftdesk.logic.stage.StageStatusMachine;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -156,12 +157,12 @@ public class OrderStagesController {
     }
 
     private void onStart(StageRow row) {
-        if (!"WAITING".equals(row.getStatus())) {
+        if (!StageStatusMachine.canTransition(row.getStatus(), StageStatusMachine.STATUS_ACTIVE)) {
             AlertFx.info("Ошибка", "Стадия", "Можно начать только стадию со статусом WAITING");
             return;
         }
         try {
-            stageDao().updateStatus(row.getId(), "ACTIVE");
+            stageDao().updateStatus(row.getId(), StageStatusMachine.STATUS_ACTIVE);
             loadStages();
             log.info("Stage started: id={}, name={}", row.getId(), row.getName());
         } catch (SQLException e) {
@@ -171,12 +172,12 @@ public class OrderStagesController {
     }
 
     private void onDone(StageRow row) {
-        if (!"ACTIVE".equals(row.getStatus())) {
+        if (!StageStatusMachine.canTransition(row.getStatus(), StageStatusMachine.STATUS_DONE)) {
             AlertFx.info("Ошибка", "Стадия", "Можно завершить только стадию со статусом ACTIVE");
             return;
         }
         try {
-            stageDao().updateStatus(row.getId(), "DONE");
+            stageDao().updateStatus(row.getId(), StageStatusMachine.STATUS_DONE);
             loadStages();
             log.info("Stage done: id={}, name={}", row.getId(), row.getName());
         } catch (SQLException e) {

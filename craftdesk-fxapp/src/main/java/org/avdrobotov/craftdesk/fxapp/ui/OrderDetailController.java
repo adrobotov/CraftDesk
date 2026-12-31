@@ -6,6 +6,8 @@ import org.avdrobotov.craftdesk.data.model.Order;
 import org.avdrobotov.craftdesk.data.service.OrderService;
 import org.avdrobotov.craftdesk.data.service.StockService;
 import org.avdrobotov.craftdesk.fxapp.util.AlertFx;
+import org.avdrobotov.craftdesk.logic.order.OrderCreationService;
+import org.avdrobotov.craftdesk.logic.order.OrderStatusMachine;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -153,13 +155,13 @@ public class OrderDetailController {
 
     @FXML
     private void onStartWork() {
-        if (!"NEW".equals(order.status())) {
+        if (!OrderStatusMachine.canTransition(order.status(), OrderStatusMachine.STATUS_IN_PROGRESS)) {
             AlertFx.info("Ошибка", "Статус", "Можно начать работу только из статуса NEW");
             return;
         }
         try {
-            orderService().updateStatus(order.id(), "IN_PROGRESS");
-            statusLabel.setText("IN_PROGRESS");
+            orderService().updateStatus(order.id(), OrderStatusMachine.STATUS_IN_PROGRESS);
+            statusLabel.setText(OrderStatusMachine.STATUS_IN_PROGRESS);
             AlertFx.info("Успех", "Статус", "Заказ переведён в статус 'В работе'");
         } catch (SQLException e) {
             log.error("Failed to update status", e);
@@ -169,13 +171,13 @@ public class OrderDetailController {
 
     @FXML
     private void onMarkReady() {
-        if (!"IN_PROGRESS".equals(order.status())) {
+        if (!OrderStatusMachine.canTransition(order.status(), OrderStatusMachine.STATUS_READY)) {
             AlertFx.info("Ошибка", "Статус", "Можно отметить готовым только из статуса 'В работе'");
             return;
         }
         try {
-            orderService().updateStatus(order.id(), "READY");
-            statusLabel.setText("READY");
+            orderService().updateStatus(order.id(), OrderStatusMachine.STATUS_READY);
+            statusLabel.setText(OrderStatusMachine.STATUS_READY);
             AlertFx.info("Успех", "Статус", "Заказ переведён в статус 'Готов'");
         } catch (SQLException e) {
             log.error("Failed to update status", e);
@@ -185,13 +187,13 @@ public class OrderDetailController {
 
     @FXML
     private void onMarkDone() {
-        if (!"READY".equals(order.status())) {
+        if (!OrderStatusMachine.canTransition(order.status(), OrderStatusMachine.STATUS_DONE)) {
             AlertFx.info("Ошибка", "Статус", "Можно выполнить только из статуса 'Готов'");
             return;
         }
         try {
-            orderService().updateStatus(order.id(), "DONE");
-            statusLabel.setText("DONE");
+            orderService().updateStatus(order.id(), OrderStatusMachine.STATUS_DONE);
+            statusLabel.setText(OrderStatusMachine.STATUS_DONE);
             AlertFx.info("Успех", "Статус", "Заказ выполнен");
         } catch (SQLException e) {
             log.error("Failed to update status", e);
@@ -210,8 +212,8 @@ public class OrderDetailController {
             if (response == ButtonType.OK) {
                 try {
                     stockService().releaseReserve(order.id());
-                    orderService().updateStatus(order.id(), "CANCELLED");
-                    statusLabel.setText("CANCELLED");
+                    orderService().updateStatus(order.id(), OrderStatusMachine.STATUS_CANCELLED);
+                    statusLabel.setText(OrderStatusMachine.STATUS_CANCELLED);
                     AlertFx.info("Успех", "Отмена", "Заказ отменён, резервы возвращены");
                 } catch (SQLException e) {
                     log.error("Failed to cancel order", e);
