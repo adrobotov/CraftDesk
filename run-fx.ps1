@@ -6,9 +6,9 @@ $ErrorActionPreference = "Stop"
 Write-Host "=== CraftDesk JavaFX Client ===" -ForegroundColor Cyan
 Write-Host ""
 
-# Сборка проекта
+# Сборка и установка всех модулей в локальный репозиторий
 Write-Host "Сборка проекта..." -ForegroundColor Yellow
-mvn clean compile -q
+cmd /c "mvn clean install -q"
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Ошибка сборки!" -ForegroundColor Red
@@ -18,6 +18,6 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "Сборка завершена." -ForegroundColor Green
 Write-Host ""
 
-# Запуск JavaFX-клиента (cmd /c для обхода проблем PowerShell с аргументами)
+# Запуск JavaFX-клиента
 Write-Host "Запуск JavaFX-клиента..." -ForegroundColor Yellow
 cmd /c "mvn -f craftdesk-fxapp/pom.xml javafx:run"
